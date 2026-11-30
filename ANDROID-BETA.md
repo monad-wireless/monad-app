@@ -4,7 +4,7 @@ iOS goes through TestFlight (`TESTFLIGHT-BETA.md`). Android goes through one lin
 
     https://github.com/monad-wireless/monad-app/releases/download/android-latest/monad-app.apk
 
-The workflow `.github/workflows/android-beta.yml` rebuilds it on every push to `feature/refactor`
+The workflow `.github/workflows/android-beta.yml` rebuilds it on every push to `main`
 (or by hand: Actions → Android beta → Run workflow, on that branch). It deletes and recreates the
 `android-latest` pre-release, so the link always serves the newest build. The release notes carry
 the `BUILD_ID`, which is the same string a session sidecar records.
@@ -33,7 +33,7 @@ keystore makes the link an update channel.
 | `android.monad-app.google-services` | Document | `google-services.json` (Firebase) |
 
 GitHub holds copies on the environment `android-beta`, whose deployment branch policy admits only
-`feature/refactor`. No repository-level secret exists. Secrets: `MONAD_KEYSTORE_B64`,
+`main`. No repository-level secret exists. Secrets: `MONAD_KEYSTORE_B64`,
 `MONAD_KEYSTORE_PASSWORD`, `MONAD_GOOGLE_SERVICES_B64` (optional; without it the APK has no
 Crashlytics or push and the run prints a warning). Variable: `MONAD_KEY_ALIAS`.
 
@@ -61,11 +61,11 @@ To rotate or re-sync a GitHub copy, pipe the value from 1Password straight into 
     # 4. Firebase config into 1Password
     op document create composeApp/google-services.json --vault "MONAD Access" --title android.monad-app.google-services > /dev/null
 
-    # 5. GitHub environment, restricted to feature/refactor
+    # 5. GitHub environment, restricted to main
     gh api -X PUT repos/monad-wireless/monad-app/environments/android-beta \
       -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'
     gh api -X POST repos/monad-wireless/monad-app/environments/android-beta/deployment-branch-policies \
-      -f name=feature/refactor -f type=branch
+      -f name=main -f type=branch
 
     # 6. Environment secrets and variable, streamed from 1Password
     op document get android.monad-app.keystore --vault "MONAD Access" | base64 \

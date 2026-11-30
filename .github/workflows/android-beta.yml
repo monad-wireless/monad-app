@@ -7,11 +7,11 @@ name: Android beta
 # An Actions artifact cannot be that link: downloading one needs a GitHub login with access to the
 # repository, and it expires. A release asset on this public repository is anonymous and stays.
 # The `android-latest` release is deleted and recreated on every run, so the URL always serves the
-# newest build of feature/refactor. Runbook and the one-time secret setup: ANDROID-BETA.md.
+# newest build of main. Runbook and the one-time secret setup: ANDROID-BETA.md.
 
 on:
   push:
-    branches: [feature/refactor]
+    branches: [main]
   workflow_dispatch:
 
 # A newer push makes an older publish pointless.
@@ -23,10 +23,10 @@ jobs:
   publish:
     name: Build and publish APK
     # workflow_dispatch from another branch must not overwrite the students' link.
-    if: github.ref == 'refs/heads/feature/refactor'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     # The signing secrets live on this environment, not on the repository. Its deployment branch
-    # policy admits only feature/refactor, so no other branch, PR or workflow can read the key.
+    # policy admits only main, so no other branch, PR or workflow can read the key.
     environment:
       name: android-beta
       url: https://github.com/monad-wireless/monad-app/releases/download/android-latest/monad-app.apk
@@ -100,7 +100,7 @@ jobs:
             composeApp/build/generated/monad/commonMain/kotlin/dev/dubec/monad/core/config/BuildIdentity.kt \
             | cut -d'"' -f2)
           cat > notes.md <<EOF
-          Rolling Android beta of monad-app, rebuilt on every push to \`feature/refactor\`.
+          Rolling Android beta of monad-app, rebuilt on every push to \`main\`.
 
           - Build: \`${build_id}\`
           - Commit: ${GITHUB_SHA}
