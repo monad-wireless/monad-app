@@ -1,122 +1,171 @@
-# monad-app
+# MonadCount app
 
-The MonadCount **participant instrument**: a Kotlin Multiplatform (Compose) app that turns a phone
-into part of the measurement apparatus for the lab's wireless-sensing experiments.
+![Monad: we measure noise, you are the noise](app-store/asset-library/creative/header-universal-5244x2950.png)
 
-A phone here plays several roles at once — **illuminator** (emits a paced UDP stream from a station
-associated to an experiment AP, giving the fleet's CSI receivers a uniform sounding source),
-**broadcaster** (advertises a moving, session-scoped identity the fleet's passive BLE scan can hear),
-**witness** (observes surveyed iBeacon anchors and reports zone transitions), and **subject** (a
-body in the room). It never captures CSI: no mobile OS exposes it.
+[![Build](https://github.com/monad-wireless/monad-app/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/monad-wireless/monad-app/actions/workflows/build.yml)
+![Kotlin Multiplatform](https://img.shields.io/badge/Kotlin_Multiplatform-2.2-7F52FF?logo=kotlin&logoColor=white)
+![Compose Multiplatform](https://img.shields.io/badge/Compose_Multiplatform-1.8-4285F4)
+![Platforms](https://img.shields.io/badge/platforms-iOS%20%7C%20Android-lightgrey)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-**iOS is the first-class target.** A session has one of two postures and they are opposites: a *field*
-session is a phone in a pocket with the screen off, and a *walk* is somebody holding one, because both
-of a walk's roles are foreground-only on iOS. See `ARCHITECTURE.md`.
+MonadCount is the participant app of a Wi-Fi sensing study at FIIT STU Bratislava. A fleet of
+Raspberry Pi receivers in the faculty library records Wi-Fi Channel State Information (CSI) and
+Bluetooth. The app supplies what the radios cannot know: who walked where, when, and how many
+people were in the room.
 
-## The walk
+The phone never records CSI. No mobile operating system exposes it.
 
-The lab console runs one thing: a **measurement walk**. The phone advertises a session identity the
-fleet can hear, records **where it was** while it did, and the operator marks surveyed waypoints that
-tie the two coordinate frames together. That is what a fingerprinting corpus needs — a fingerprint is
-a mapping from a place to a signal, and until the pose track existed the app recorded only the signal.
+<table>
+  <tr>
+    <td><img src="docs/screenshots/app-home.png" width="180" alt="Home: the open quests and the study in one sentence"></td>
+    <td><img src="docs/screenshots/app-detail.png" width="180" alt="Quest detail: Radio hunt"></td>
+    <td><img src="docs/screenshots/app-hot.png" width="180" alt="A live step: the Radio hunt says Hot"></td>
+    <td><img src="docs/screenshots/app-privacy.png" width="180" alt="Consent: what leaves this phone"></td>
+  </tr>
+  <tr>
+    <td align="center">Home</td>
+    <td align="center">Quest detail</td>
+    <td align="center">A live step</td>
+    <td align="center">What leaves the phone</td>
+  </tr>
+</table>
 
-Position comes from visual-inertial odometry (ARKit world tracking on iOS; not yet implemented on
-Android, which needs a GL Activity). The frame is **session-local**: the origin is wherever tracking
-started, so the numbers are metres relative to that, and scanned waypoints are what convert them into
-the building's frame. Three waypoints determine the transform and bound the drift between them; fewer
-than three and the walk has a shape with no place.
+<sub>From the FIIT Open Day marketing kit (December 2026), with a demo account.</sub>
 
-On a LiDAR iPhone the walk also **exports the room**: `mesh.ply`, binary PLY, in the same frame as the
-trajectory, carrying ARKit's per-face labels (wall / floor / ceiling / table / seat / window / door) when
-the device supplies them. The labels are the point rather than a bonus — the ray-traced channel simulator
-wants materials, and an unlabelled mesh gives every wall and every seat the same permittivity.
+## What the phone does
 
-Geometry with no time cannot be laid on a radio capture, so `mesh.tsv` is a **change log**: when each
-block first appeared and each time it changed, on the same clock as everything else. A block that changed
-*after* the walk had passed it means somebody moved a chair, and the exported mesh is then only valid for
-the window after that change. Nothing else records that.
+A phone in a session has up to four roles.
 
-And a walk now disciplines its clock over `GET /api/lab/time`, so `mono_ns` maps onto the Unix epoch the
-fleet's `csid` nodes are chrony-disciplined to. That endpoint had existed since the lab stack was written
-and the app had never called it — which meant a walk produced a trajectory, a mesh and an identity frame
-on a device-local timeline nobody else shared. `ARCHITECTURE.md` has the full chain from a triangle to a
-CSI record.
+| Role | What the phone does | Why the study needs it |
+|---|---|---|
+| Broadcaster | Advertises a session-scoped BLE identity that the fleet's passive scan can hear | Ties a radio observation to one participant |
+| Witness | Scans printed waypoint cards and holds still at surveyed points | Gives the radio data a position label |
+| Counter | Records the headcounts a participant types in during a counting quest | The only channel that counts people, not phones |
+| Subject | Is a body in the room | The quantity the CSI receivers sense |
 
-The number to read while walking is **path length**. Look at the corridor, look at the readout: forty
-metres that came back as four is a tracker that never initialised, and nothing else on the phone
-catches that while it is still free to fix. The second is **faces**: a mesh that stops growing halfway
-through means the LiDAR is looking at something it cannot resolve, and the fix — walk that stretch again,
-slower — is only available while you are still standing there.
+Participants take part through **quests**: short scripted tasks such as a treasure hunt over
+surveyed fingerprint points, a room headcount, or a live radio hunt. The backend
+authors the quests. A quest that needs a sensor the phone does not have is not offered to that
+phone.
 
-The illuminator role has no operator panel, and that is hardware rather than a decision — the fleet's
-AX210 cannot enter AP mode, so there is nothing for a phone to associate to and therefore no
-collector, no pinned socket and no UDP clock exchange. The code is untouched and still reachable from
-a quest.
-
-It also carries the lab's **ground-truth** channel: a participant scans a printed session/zone QR
-on the way in and again on the way out. That is the only thing in the app that records a *person*
-rather than a phone, which is exactly why it is an explicit human act and not a beacon heuristic —
-phone-vs-person bias is a quantity the programme measures, so the truth channel must not be derived
-from phone presence. The check-in screen has not been reachable since 1.2.0+21: a check-in and a quest
-share one `IdentityBroadcaster`, and each could take the other's frame off the air.
-
-A check-in and a **waypoint** are deliberately different things. A check-in says "a person crossed
-into this zone" and feeds the occupancy count. A waypoint says "the phone was at this printed point at
-this instant" and feeds geometry. Recording one as the other would put a position fix into the tally
-the whole calibration rests on.
+**iOS is the first-class target.** A *field* session is a phone in a pocket with the screen off. A
+*walk* is somebody who holds the phone, because both roles of a walk are foreground-only on iOS.
+`ARCHITECTURE.md` describes both postures.
 
 ## Is it actually recording?
 
-The failure this app is built against is not a crash. It is a session that runs to completion,
-reports itself healthy, and quietly delivered a fraction of what it was told to — the lab-readiness
-audit found an overnight capture that had collapsed to 11.6 % delivery for 42 minutes with nothing
-logged. So every stream carries a **health state** (`alive / degraded / stale / dead`) with
-time-in-state accounting, surfaced on the home screen, on a participant-facing **session status**
-screen, and persisted into the session sidecar. "Healthy at the end" and "healthy throughout" are
-different claims and the sidecar records both.
+The failure this app guards against is not a crash. It is a session that runs to the end, reports
+itself healthy, and delivered only a fraction of its data. An early overnight capture fell to
+11.6 % delivery for 42 minutes and logged nothing.
 
-Clock alignment is pre-registered as gate **G4**: the analysis fits `unix_ts_ns ≈ a·mono_ns + b` per
-recording session and needs **at least two** sync samples or the fold is flagged. The app evaluates
-that gate on-device and says so while the operator is still in the room.
+So every stream carries a health state (`alive`, `degraded`, `stale`, `dead`) with time-in-state
+accounting, and the app writes it into the session sidecar. "Healthy at the end" and "healthy throughout" are different claims, and
+the sidecar records both.
+
+Clock alignment is gate **G4** of the pre-registration. The analysis fits
+`unix_ts_ns ≈ a·mono_ns + b` per recording session. The app evaluates the same fit on the device and
+reports a failure while the operator is still in the room.
+
+## The walk
+
+A measurement walk records where the phone was while it advertised. ARKit world tracking gives a
+session-local pose track. Scanned waypoints convert it into the building's frame: three waypoints
+fix the transform and bound the drift between them.
+
+On a LiDAR iPhone the walk also exports the room as `mesh.ply`, in the frame of the trajectory,
+with ARKit's per-face labels (wall, floor, ceiling, table, seat, window, door). The ray-traced
+channel simulator needs those materials. `mesh.tsv` logs when each mesh block appeared or changed,
+so a moved chair is visible on the same clock as the radio data.
+
+Two numbers matter while you walk:
+
+- **Path length.** Forty metres of corridor that reads as four means the tracker never initialised.
+- **Faces.** A mesh that stops growing means the LiDAR cannot resolve the surface. Walk that
+  stretch again, slower.
+
+## Data path
+
+SQLite on the device, then TSV streams plus a `metadata.json` sidecar, uploaded to
+`datasets/monad-app-sessions/<participant>/<session>/` through
+[monad-backend](https://github.com/monad-wireless/monad-backend).
+
+- Local data is deleted only after the server acknowledges every artefact. A failed upload keeps
+  every byte and shows as unsynced.
+- `metadata.json` goes last. Its arrival marks the session complete.
+- A session left open by an OS kill is recovered on the next launch.
 
 ## Build
 
+Requirements: JDK 17 (the CI version), Android Studio with the Kotlin Multiplatform plugin, and
+Xcode on macOS for iOS (CI builds on `macos-15`). Android `minSdk` is 29.
+
 ```bash
-./gradlew :composeApp:compileKotlinIosSimulatorArm64   # iOS
-./gradlew :composeApp:assembleDebug                    # Android (minSdk 29)
-./gradlew :composeApp:testDebugUnitTest                # pure-logic tests (health, backoff, clock, QR, zones)
-open iosApp/iosApp.xcodeproj                           # iOS app (Firebase via SPM, resolved by Xcode)
+./gradlew :composeApp:assembleDebug                    # Android
+./gradlew :composeApp:compileKotlinIosSimulatorArm64   # iOS (Kotlin side)
+./gradlew :composeApp:testDebugUnitTest                # unit and structural tests
+open iosApp/iosApp.xcodeproj                           # iOS app, dependencies through SPM
 ```
 
-`commonTest` covers the pure objects only — no coroutines, no database, no Compose. Note that
-`:composeApp:iosSimulatorArm64Test` cannot **link** from Gradle: the test binary wants
-`FirebaseMessaging`, which is resolved by Xcode/SPM rather than by the Gradle build. The same tests
-compile for Kotlin/Native (`:composeApp:compileTestKotlinIosSimulatorArm64`) and run on the JVM.
+Firebase is optional. It is off unless `composeApp/google-services.json` is present, so a fresh
+clone builds without it.
 
-Firebase is optional and off unless `composeApp/google-services.json` is present.
+`:composeApp:iosSimulatorArm64Test` cannot link from Gradle, because the test binary needs
+`FirebaseMessaging`, which Xcode resolves through SPM. The same tests compile for Kotlin/Native
+(`:composeApp:compileTestKotlinIosSimulatorArm64`) and run on the JVM.
+
+### Versions
+
+`monad.version` and `monad.versionCode` in `gradle.properties` are the only hand-written version.
+Android derives from them, and `:composeApp:verifyIosAppVersion` fails the iOS build when the Xcode
+project disagrees. `CHANGELOG.md` has one entry per store build and the release procedure.
 
 ## Configuration
 
-Runtime configuration comes from the backend (`GET /api/lab/config`) and is cached locally; the API
-base URL is `core/config/AppConfig.kt`. For a bench rig the backend does not know about yet, the
-**lab console** (home screen → sensing badge) can override the advertise namespace by hand — the one
-value that decides whether the fleet can attribute anything it hears to this handset.
+The app reads its runtime configuration from the backend (`GET /api/lab/config`) and caches it.
+The API base URL is in `composeApp/src/commonMain/kotlin/dev/dubec/monad/core/config/AppConfig.kt`.
 
-The numbered waypoint cards (`MONAD-FP-01`…`MONAD-FP-20`) are printed from
-`infra/labels/markers.toml` in monad-knowledge. The app **mirrors** that template rather than owning
-it: the card on the wall is the contract, and a card's location is not printed on it — it lives in the
-placement record, so the set can be re-laid between arms without a reprint.
+iOS needs `UIBackgroundModes: location, bluetooth-central`, **Always** location authorization,
+camera access and a paid developer account. "When In Use" is not enough: iOS revokes it when the
+app goes to the background, which is the state a field session runs in. Each permission screen
+states the consequence of refusing. The copy is in `core/domain/permissions/LabPermission.kt`.
 
-## iOS capabilities required
+## Tech stack
 
-`UIBackgroundModes: location, bluetooth-central`, **Always** location authorization, the
-`HotspotConfiguration` and `wifi-info` entitlements, camera access (the printed marker codes, and the
-walk's own odometry), and a paid developer account. Always
-authorization is not optional: "When In Use" is revoked the moment the app is backgrounded, which
-is the only state a session actually runs in.
+| Concern | Library |
+|---|---|
+| UI | Compose Multiplatform |
+| Navigation | Voyager |
+| Dependency injection | Koin |
+| HTTP | Ktor |
+| Local database | SQLDelight (migrations checked against committed snapshots) |
+| BLE | Kable, CoreBluetooth |
+| QR scanning | QRKit |
+| Permissions | moko-permissions |
+| Crash reports | Firebase Crashlytics (optional) |
+| Pose and mesh | ARKit (iOS) |
 
-Onboarding asks for Always explicitly as its own step, and every permission screen states the
-**consequence of refusing** rather than the platform rule behind the ask ("the session stops
-recording as soon as you put the phone away", not "location is required for Bluetooth scanning").
-Participants are students; the copy lives in `core/domain/permissions/LabPermission.kt` and is
-shared between onboarding and the repairable checklist on the session-status screen.
+## Further documentation
+
+| File | Content |
+|---|---|
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Feature layout, ports and enforced boundaries, the clock chain from a triangle to a CSI record |
+| [CHANGELOG.md](CHANGELOG.md) | One entry per store build |
+| [WALK-CONSOLE.md](WALK-CONSOLE.md) | The operator walk console |
+| [TESTFLIGHT-BETA.md](TESTFLIGHT-BETA.md), [ANDROID-BETA.md](ANDROID-BETA.md) | Beta distribution |
+| [DEBUGGING.md](DEBUGGING.md) | Diagnosis on device |
+| [app-store/](app-store/) | Store listing, screenshots and review notes |
+
+## Credits
+
+This app started as the work of **Martin Vančo**. He designed and built Monad from October 2025 to
+April 2026 as the mobile half of his master's thesis at FIIT STU, supervised by Jakub Dubec: the
+Kotlin Multiplatform project, the screens, authentication, the quest flow, the API client, the
+SQLite store, the first Wi-Fi and BLE services, the first App Store release (1.1.0) and a UDP
+sender prototype. The lab instrument in this repository is built on that foundation.
+
+Since July 2026 Jakub Dubec has developed the app further for the doctoral research on Wi-Fi CSI
+crowd sensing at FIIT STU Bratislava.
+
+## License
+
+[Apache License 2.0](LICENSE).
