@@ -32,13 +32,25 @@ expect class WifiConnectionService() {
      * @param ssid Network name
      * @param password Network password (null for open networks)
      * @param securityType Security type of the network
+     * @param joinOnce iOS only: a temporary join whose lifetime Apple ties to this app
+     *   (`NEHotspotConfiguration.joinOnce`). The open-day lab network uses it, because a saved
+     *   network with no internet would follow a visitor's phone home and be rejoined in the library
+     *   long after the event. Android's `WifiNetworkSpecifier` request is always app-scoped, so the
+     *   flag changes nothing there.
      * @return Result with success or specific error
      */
     suspend fun connect(
         ssid: String,
         password: String?,
-        securityType: WifiSecurityType
+        securityType: WifiSecurityType,
+        joinOnce: Boolean = false,
     ): Result<Unit>
+
+    /**
+     * Forget the configuration this app created for [ssid]. iOS removes it, which also leaves the
+     * network when the phone is on it. Android releases the app-scoped network request.
+     */
+    suspend fun forget(ssid: String): Result<Unit>
 
     /**
      * Disconnect from current WiFi network

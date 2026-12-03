@@ -40,6 +40,7 @@ data class QuestOutline(
             TaskType.BLE_ADVERTISE -> "Let your phone send a Bluetooth signal"
             TaskType.CONNECT_TO_AP -> "Connect to the study network"
             TaskType.LIVE -> "Follow the instructions on the screen"
+            TaskType.JOIN_LAB_NETWORK -> "If you want, join the lab Wi-Fi network"
             TaskType.START, TaskType.FINISH, TaskType.TEXT_BOX, TaskType.INFO -> null
         }
     }

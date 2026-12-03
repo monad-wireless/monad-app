@@ -16,7 +16,8 @@ actual class WifiConnectionService {
     actual suspend fun connect(
         ssid: String,
         password: String?,
-        securityType: WifiSecurityType
+        securityType: WifiSecurityType,
+        joinOnce: Boolean,
     ): Result<Unit> {
         Napier.d("🔵 [WiFiV2] Starting connection attempt to: $ssid")
         Napier.d("🔵 [WiFiV2] Password length: ${password?.length ?: 0}")
@@ -40,9 +41,9 @@ actual class WifiConnectionService {
                     }
                 }
 
-                // Join network to system
-                config.joinOnce = false // Stay connected
-                Napier.d("🔵 [WiFiV2] Configuration created with joinOnce = false")
+                // Persistent unless the caller asks for a temporary join (see the expect docs).
+                config.joinOnce = joinOnce
+                Napier.d("🔵 [WiFiV2] Configuration created with joinOnce = $joinOnce")
 
                 // Apply configuration
                 Napier.d("🔵 [WiFiV2] Calling applyConfiguration...")
@@ -143,6 +144,10 @@ actual class WifiConnectionService {
         } catch (e: Exception) {
             Result.failure(e)
         }
+    }
+
+    actual suspend fun forget(ssid: String): Result<Unit> = runCatching {
+        NEHotspotConfigurationManager.sharedManager.removeConfigurationForSSID(ssid)
     }
 
     actual suspend fun getCurrentSsid(): String? {

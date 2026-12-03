@@ -27,6 +27,7 @@ import dev.dubec.monad.facts.domain.DwellState
 import dev.dubec.monad.facts.domain.FactDeck
 import dev.dubec.monad.facts.presentation.DwellFactPanel
 import dev.dubec.monad.lab.domain.LabInstrument
+import dev.dubec.monad.lab.domain.LabNetworkStream
 import dev.dubec.monad.lab.domain.Phase
 import dev.dubec.monad.lab.domain.monotonicNanos
 import dev.dubec.monad.quests.data.dto.ActiveTaskDto
@@ -58,7 +59,9 @@ fun LiveStep(
     instrument: LabInstrument = koinInject(),
     gateway: LiveGateway = koinInject(),
     recorder: LiveRecorder = koinInject(),
+    labNetwork: LabNetworkStream = koinInject(),
 ) {
+    val labNetworkState by labNetwork.state.collectAsState()
     val instrumentState by instrument.state.collectAsState()
     val broadcasting by instrument.isBroadcasting.collectAsState(initial = false)
     val onAir by rememberUpdatedState(broadcasting)
@@ -89,6 +92,13 @@ fun LiveStep(
         if (active && instrumentState.isRunning) controller?.run()
     }
 
+    // Only this step knows whether the quest server answers. A joined lab network with no uplink
+    // can cut a phone without mobile data off from it, and the stream leaves the network then.
+    val offline = state?.offline
+    LaunchedEffect(offline, active) {
+        if (active && offline != null) labNetwork.reportServerReachable(!offline)
+    }
+
     QuestStepCard(
         stepNumber = stepNumber,
         title = state?.screen?.title?.takeIf { active && it.isNotBlank() } ?: task.name,
@@ -108,6 +118,12 @@ fun LiveStep(
                         !instrumentState.isRunning -> Note("Recording is off. Tap Retry in the banner at the top.", Color(0xFF991B1B))
                         state?.offline == true -> Note("No connection. Trying again…", Color(0xFF92400E))
                         state?.screen == null -> Note("Connecting…", Color(0xFF3730A3))
+                    }
+
+                    when (labNetworkState.phase) {
+                        LabNetworkStream.Phase.CONNECTED -> Note("Lab network: sending.", Color(0xFF166534))
+                        LabNetworkStream.Phase.LOST -> Note("Lab network: no answer. Still trying.", Color(0xFF92400E))
+                        else -> Unit
                     }
 
                     val usable = controller != null && state?.refusedStatus == null && instrumentState.isRunning

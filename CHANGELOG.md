@@ -34,6 +34,24 @@ sidecars on S3 and the upload times in App Store Connect:
 
 From 1.2.0+18 on, the two numbers must be equal.
 
+## 1.2.0+25 — 2026-12-03
+
+- New quest step `join_lab_network` (open-day option O1). It is voluntary: Join or Not now. The
+  phone joins the access point named in the step config (`monad-link`), shows "Connected" only
+  after a clock exchange with `collectord` returns, then streams MNDP data at `rate_hz` (50) with
+  `payload_bytes` (200) through the later steps. `LabNetworkStream` owns its own socket, clock and
+  traffic generator, so nothing reaches the illuminator fields of the sidecar. No capability gate:
+  older builds show the step as an instruction card.
+- The stream stops at quest end, at abandon, and when the app leaves the foreground. It leaves
+  the network when the live step's server sync stays offline for `offline_leave_seconds` (20),
+  because on iOS the join is system-wide and a phone with no mobile data loses the quest server.
+- Every transition (`join_requested`, `joined`, `socket_open`, `connected`, `stream_started`,
+  `lost`, `regained`, `left`, `failed`) is a session marker `lab_network:<kind>`, and the full list
+  replaces the join step's `step_data` at quest end (`monad-lab/lab-network/v1`).
+- `WifiConnectionService.connect` takes `joinOnce` (iOS `NEHotspotConfiguration.joinOnce`; this
+  step uses `true` so no saved no-internet network follows a visitor home) and gains `forget`.
+- Consent page: DRAFT text for the lab network, waiting for the researcher's approval.
+
 ## 1.2.0+24 — 2026-11-26
 
 - Android: a live step's "Scan" button (the Radio hunt) no longer crashes the app. Build 23 moved

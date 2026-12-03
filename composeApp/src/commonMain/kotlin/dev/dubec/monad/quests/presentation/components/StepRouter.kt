@@ -117,6 +117,17 @@ fun StepRouter(
             )
         }
 
+        TaskType.JOIN_LAB_NETWORK -> {
+            // Reports `{choice: joined|skipped}`; the quest end replaces a join's record with the
+            // full event list (QuestSessionCoordinator).
+            JoinLabNetworkStep(
+                stepNumber = stepNumber,
+                task = task,
+                onComplete = onComplete,
+                modifier = modifier,
+            )
+        }
+
         TaskType.CONNECT_TO_AP -> {
             ConnectToApStep(
                 stepNumber = stepNumber,

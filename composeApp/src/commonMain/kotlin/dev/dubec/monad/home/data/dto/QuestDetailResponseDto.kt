@@ -94,6 +94,10 @@ enum class StepType {
     @SerialName("live")
     LIVE,
 
+    /** Voluntary: join a fleet access point and stream to it (2026-12-03). Not capability-gated. */
+    @SerialName("join_lab_network")
+    JOIN_LAB_NETWORK,
+
     @SerialName("finish")
     FINISH,
 
@@ -114,6 +118,7 @@ enum class StepType {
             PROBE -> "probe"
             OBSERVE -> "observe"
             LIVE -> "live"
+            JOIN_LAB_NETWORK -> "join_lab_network"
             FINISH -> "finish"
             UNKNOWN -> "unknown"
         }

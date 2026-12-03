@@ -6,6 +6,7 @@ import dev.dubec.monad.core.util.currentTimeMillis
 import dev.dubec.monad.lab.domain.HandsetIdentity
 import dev.dubec.monad.lab.domain.LabConfig
 import dev.dubec.monad.lab.domain.LabInstrument
+import dev.dubec.monad.lab.domain.LabNetworkStream
 import dev.dubec.monad.lab.domain.QuestFeatures
 import dev.dubec.monad.lab.domain.SessionRequest
 import dev.dubec.monad.quests.domain.port.CompletionRefusedException
@@ -45,6 +46,12 @@ class QuestSessionCoordinator(
     private val stepJournal: QuestStepJournal,
     private val completions: QuestCompletionGateway,
     private val handsets: HandsetIdentity,
+    /**
+     * The voluntary lab-network stream (2026-12-03). Stopped at every quest end, and its record
+     * replaces the join step's `step_data` so the backend keeps the join and drop times per
+     * enrollment.
+     */
+    private val labNetwork: LabNetworkStream,
 ) {
 
     /**
@@ -150,6 +157,8 @@ class QuestSessionCoordinator(
         completed: Boolean,
         skip: QuestSkip? = null,
     ): FinishOutcome {
+        // Before the instrument stops, so the stream's final markers still land in the recording.
+        labNetwork.stop(if (completed) "quest finished" else "quest ended early")
         val sessionId = instrument.stop().getOrNull()
 
         val token = participants.current()?.token
@@ -200,7 +209,7 @@ class QuestSessionCoordinator(
                         status = mappedStatus,
                         startedAtIso = Instant.fromEpochMilliseconds(stepStartMillis).toString(),
                         completedAtIso = Instant.fromEpochMilliseconds(stepEndMillis).toString(),
-                        stepDataJson = step.stepDataJson,
+                        stepDataJson = labNetwork.summaryJson(step.stepCompletionId) ?: step.stepDataJson,
                         skip = skipRecord,
                     )
                 }
@@ -268,6 +277,7 @@ class QuestSessionCoordinator(
      * worthless, and the old flush-everything path threw it away.
      */
     suspend fun abandonSession(enrollmentId: String?) {
+        labNetwork.stop("quest abandoned")
         instrument.stop()
         enrollmentId?.let { stepJournal.clear(it) }
         participants.current()?.let { participants.clearActiveQuest(it.userId) }

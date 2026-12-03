@@ -132,6 +132,13 @@ enum class TaskType {
     @SerialName("live")
     LIVE,
 
+    /**
+     * Voluntary (2026-12-03): join a fleet access point and stream paced UDP to its collector while
+     * the later steps run. See `lab/domain/LabNetworkStream`.
+     */
+    @SerialName("join_lab_network")
+    JOIN_LAB_NETWORK,
+
     @SerialName("finish")
     FINISH,
 
@@ -154,6 +161,7 @@ enum class TaskType {
             PROBE -> "probe"
             OBSERVE -> "observe"
             LIVE -> "live"
+            JOIN_LAB_NETWORK -> "join_lab_network"
             FINISH -> "finish"
             INFO -> "info"
         }
@@ -172,6 +180,7 @@ enum class TaskType {
                 StepType.PROBE -> PROBE
                 StepType.OBSERVE -> OBSERVE
                 StepType.LIVE -> LIVE
+                StepType.JOIN_LAB_NETWORK -> JOIN_LAB_NETWORK
                 StepType.FINISH -> FINISH
                 // A step type this build predates: shown as a plain instruction card so the
                 // participant can still walk the quest.
@@ -409,6 +418,25 @@ data class ConnectToApConfig(
     /** Seconds to wait for association plus a verified route before giving up. */
     @SerialName("verify_timeout_seconds") val verifyTimeoutSeconds: Int = 30,
 ) : TaskConfig
+
+/**
+ * Configuration for `join_lab_network` (2026-12-03). Unlike [ConnectToApConfig] it carries the
+ * passphrase: the researcher decided to publish it to every player, because the network has no
+ * uplink. The backend's `JoinLabNetworkSchema` holds the same defaults and bounds.
+ */
+@Serializable
+data class JoinLabNetworkConfig(
+    val ssid: String = "",
+    val passphrase: String = "",
+    @SerialName("collector_host") val collectorHost: String = "",
+    @SerialName("collector_port") val collectorPort: Int = 9998,
+    @SerialName("rate_hz") val rateHz: Int = 50,
+    @SerialName("payload_bytes") val payloadBytes: Int = 200,
+    @SerialName("offline_leave_seconds") val offlineLeaveSeconds: Int = 20,
+) : TaskConfig {
+    val isUsable: Boolean
+        get() = ssid.isNotBlank() && passphrase.length in 8..63 && collectorHost.isNotBlank()
+}
 
 /**
  * Configuration for the `start` step. Only the feature block is typed; the prose is free.

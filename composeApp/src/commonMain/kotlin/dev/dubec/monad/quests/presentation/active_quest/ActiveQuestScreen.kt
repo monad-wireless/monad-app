@@ -18,6 +18,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.CoroutineScope
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import dev.dubec.monad.lab.domain.LabNetworkStream
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.font.FontWeight
@@ -64,6 +69,18 @@ data class ActiveQuestScreen(
         var expandedOverride by remember { mutableStateOf<Int?>(null) }
         var activeStepOffset by remember { mutableStateOf(0f) }
         val liveIndex = state.tasks.indexOfFirst { it.status != TaskStatus.COMPLETED }
+
+        // The lab-network stream stops when the app leaves the foreground. iOS throttles a
+        // background socket, so the stream would turn into an irregular trickle that the analysis
+        // cannot tell from a weak link. The stop is recorded with its reason; a join step that is
+        // still open offers Try again when the player comes back.
+        // The process scope, not a composition scope: the stop must finish leaving the network
+        // even if the screen is disposed while it runs.
+        val labNetwork = remember { getKoin().get<LabNetworkStream>() }
+        val processScope = remember { getKoin().get<CoroutineScope>() }
+        LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+            processScope.launch { labNetwork.stop("app left the foreground") }
+        }
 
         LaunchedEffect(liveIndex) {
             // Keyed on the step, not on the offset: re-running whenever a card resized

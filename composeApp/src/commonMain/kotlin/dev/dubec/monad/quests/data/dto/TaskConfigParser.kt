@@ -36,8 +36,16 @@ object TaskConfigParser {
             TaskType.OBSERVE -> json.decodeFromJsonElement(ObserveConfig.serializer(), configJson)
             // The engine's options are the server's business; the phone draws what it is sent.
             TaskType.LIVE -> null
+            TaskType.JOIN_LAB_NETWORK -> json.decodeFromJsonElement(JoinLabNetworkConfig.serializer(), configJson)
             TaskType.INFO -> null
         }
+    }
+
+    /** Null when the config is missing or malformed; the step then says so and offers to skip. */
+    fun getJoinLabNetworkConfig(task: ActiveTaskDto): JoinLabNetworkConfig? {
+        return if (task.type == TaskType.JOIN_LAB_NETWORK) {
+            runCatching { parseConfig(task.type, task.config) as? JoinLabNetworkConfig }.getOrNull()
+        } else null
     }
 
     /**

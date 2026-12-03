@@ -93,10 +93,15 @@ enum class OnboardingStep(
             "(no images).\n\n" +
             "The sensor boxes record the Bluetooth signal of your phone. The study uses it to " +
             "estimate where in the library the phone was.\n\n" +
+            // DRAFT 2026-12-03, waiting for the researcher's approval (join_lab_network step).
+            "Some quests let you join the lab Wi-Fi network. This is your choice. If you join, a " +
+            "sensor on that network records the radio signal of the packets your phone sends, " +
+            "with the Wi-Fi address your phone uses on that network only. The app records when " +
+            "your phone joined and left.\n\n" +
             "Measurements are stored under a participant code that the server links to your " +
             "account.\n\n" +
-            "NEVER\nNo GPS position, no photos, video or audio, no Wi-Fi data, no advertising " +
-            "identifier.\n\n" +
+            "NEVER\nNo GPS position, no photos, video or audio, no advertising identifier. No " +
+            "Wi-Fi data, except on the lab network if you choose to join it.\n\n" +
             "Crash reports go to Google Firebase and cannot be turned off in this version. The " +
             "privacy policy lists everything.",
         permission = null,

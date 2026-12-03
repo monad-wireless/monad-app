@@ -51,7 +51,8 @@ actual class WifiConnectionService {
     actual suspend fun connect(
         ssid: String,
         password: String?,
-        securityType: WifiSecurityType
+        securityType: WifiSecurityType,
+        joinOnce: Boolean,
     ): Result<Unit> {
         var networkCallback: ConnectivityManager.NetworkCallback? = null
         return try {
@@ -206,6 +207,9 @@ actual class WifiConnectionService {
             Result.failure(e)
         }
     }
+
+    /** The app-scoped request is the whole configuration on Android, so forgetting is releasing it. */
+    actual suspend fun forget(ssid: String): Result<Unit> = disconnect()
 
     actual suspend fun getCurrentSsid(): String? {
         return try {

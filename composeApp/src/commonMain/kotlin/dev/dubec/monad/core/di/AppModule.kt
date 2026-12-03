@@ -57,6 +57,11 @@ import dev.dubec.monad.lab.domain.PoseTracker
 import dev.dubec.monad.lab.domain.SessionRecorder
 import dev.dubec.monad.lab.domain.SnapshotDigestSource
 import dev.dubec.monad.lab.domain.TrafficGenerator
+import dev.dubec.monad.lab.domain.DeviceLabNetworkRadio
+import dev.dubec.monad.lab.domain.LabNetworkMarkers
+import dev.dubec.monad.lab.domain.LabNetworkRadio
+import dev.dubec.monad.lab.domain.LabNetworkStream
+import dev.dubec.monad.lab.domain.SessionMarker
 import dev.dubec.monad.quests.data.adapter.EnrollmentSnapshotDigestAdapter
 import dev.dubec.monad.lab.domain.upload.ArtefactSink
 import dev.dubec.monad.lab.presentation.CheckInScreenModel
@@ -212,6 +217,15 @@ val appModule = module {
         )
     }
     single { GroundTruthRecorder(get(), get()) }
+    // The voluntary lab-network stream (2026-12-03). One for the process, so the quest end and the
+    // app's background transition can stop the stream a step started. Its radio builds its own
+    // socket, clock and generator: the singletons above belong to the instrument's sidecar.
+    single<LabNetworkRadio> { DeviceLabNetworkRadio(get(), get()) }
+    single<LabNetworkMarkers> {
+        val instrument = get<LabInstrument>()
+        LabNetworkMarkers { label, payload -> instrument.mark(SessionMarker.Kind.ANNOTATION, label, payload = payload) }
+    }
+    single { LabNetworkStream(radio = get(), markers = get()) }
 
     // Check-in: scan any card, and the phone counts the visit. One for the process, on a scope
     // that outlives every screen — a check-in runs for hours with the app backgrounded, the OS
@@ -247,7 +261,7 @@ val appModule = module {
     single<ParticipantDirectory> { ParticipantDirectoryAdapter(get()) }
     single<QuestCompletionGateway> { QuestCompletionGatewayAdapter(get()) }
     single<QuestStepJournal> { QuestStepJournalAdapter(get()) }
-    single { QuestSessionCoordinator(get(), get(), get(), get(), get(), get(), get()) }
+    single { QuestSessionCoordinator(get(), get(), get(), get(), get(), get(), get(), get()) }
     // Live steps (`quests/domain/live`): the server drives the screen, the recording keeps the events.
     single<LiveGateway> { LiveGatewayAdapter(get(), get()) }
     single<LiveRecorder> { LabLiveRecorder(get()) }
