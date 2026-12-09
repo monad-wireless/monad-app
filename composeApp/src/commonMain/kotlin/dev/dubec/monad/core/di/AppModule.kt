@@ -8,6 +8,7 @@ import dev.dubec.monad.auth.data.api.AuthService
 import dev.dubec.monad.auth.data.repository.UserRepository
 import dev.dubec.monad.auth.domain.AuthManager
 import dev.dubec.monad.auth.domain.OperatorAccess
+import dev.dubec.monad.auth.presentation.event.JoinEventScreenModel
 import dev.dubec.monad.auth.presentation.login.LoginScreenModel
 import dev.dubec.monad.auth.presentation.register.RegisterScreenModel
 import dev.dubec.monad.auth.presentation.splash.SplashScreenModel
@@ -275,6 +276,7 @@ val appModule = module {
     factory { SplashScreenModel(get(), get(), get(), get(), get()) }
     factory { OnboardingScreenModel(get(), get()) }
     factory { LoginScreenModel(get(), get(), get()) }
+    factory { JoinEventScreenModel(get(), get(), get()) }
     factory { RegisterScreenModel(get(), get(), get()) }
     factory { HomeScreenModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     factory { (questId: String) -> QuestDetailScreenModel(get(), get(), get(), get(), questId) }

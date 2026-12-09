@@ -85,6 +85,9 @@ enum class OnboardingStep(
         buttonText = "Allow Camera",
         skipCost = "Skip — I will not scan any codes",
     ),
+    // The guest join screen shows this same text and sends TERMS_VERSION to the server, which
+    // stores it on the guest account. Change TERMS_VERSION (companion below) whenever this text
+    // changes, or the stored version names a text nobody saw.
     TERMS(
         title = "What leaves this phone",
         description = "During a quest the app sends what you scan, count and answer, with the times, " +
@@ -93,15 +96,13 @@ enum class OnboardingStep(
             "(no images).\n\n" +
             "The sensor boxes record the Bluetooth signal of your phone. The study uses it to " +
             "estimate where in the library the phone was.\n\n" +
-            // DRAFT 2026-12-03, waiting for the researcher's approval (join_lab_network step).
-            "Some quests let you join the lab Wi-Fi network. This is your choice. If you join, a " +
-            "sensor on that network records the radio signal of the packets your phone sends, " +
-            "with the Wi-Fi address your phone uses on that network only. The app records when " +
-            "your phone joined and left.\n\n" +
+            // The DRAFT lab-network paragraph (2026-12-03, join_lab_network step) was removed on
+            // 2026-12-09 at the researcher's request. A quest with that step is not covered by
+            // this text; add a paragraph back, and bump TERMS_VERSION, before one goes live.
             "Measurements are stored under a participant code that the server links to your " +
             "account.\n\n" +
             "NEVER\nNo GPS position, no photos, video or audio, no advertising identifier. No " +
-            "Wi-Fi data, except on the lab network if you choose to join it.\n\n" +
+            "Wi-Fi data.\n\n" +
             "Crash reports go to Google Firebase and cannot be turned off in this version. The " +
             "privacy policy lists everything.",
         permission = null,
@@ -122,6 +123,13 @@ enum class OnboardingStep(
     companion object {
         /** The steps that actually gate a permission, for the resume-time status refresh. */
         val permissionSteps: List<OnboardingStep> get() = entries.filter { it.permission != null }
+
+        /**
+         * The version of the TERMS text, sent with a guest join (`consent_version`, at most 32 of
+         * `[A-Za-z0-9._-]`). It is the date of the last change to that text (the draft
+         * lab-network paragraph removed, 2026-12-09). Bump it in the same edit as the text.
+         */
+        const val TERMS_VERSION = "2026-12-09"
     }
 }
 

@@ -32,6 +32,7 @@
         <string name="login_screen_login">Login</string>
         <string name="login_screen_forgot_password">Forgot Password?</string>
         <string name="login_screen_no_acc">No account yet?</string>
+        <string name="login_screen_join_event">At an event? Join with its QR code</string>
         <!--
             There is no automatic reset, anywhere in this project: the API has no such endpoint
             and the admin login turns its own link off for the same reason. Recovery is a person.

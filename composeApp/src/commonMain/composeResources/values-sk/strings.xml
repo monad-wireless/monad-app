@@ -21,6 +21,7 @@
     <string name="login_screen_login">Login</string>
     <string name="login_screen_forgot_password">Forgot Password?</string>
     <string name="login_screen_no_acc">No account yet?</string>
+    <string name="login_screen_join_event">Si na podujatí? Pripoj sa cez jeho QR kód</string>
     <!--
         Translated, although the auth screens around it are not yet: this is the one string on
         the login form that tells a participant what to DO, and the beta signup page they came

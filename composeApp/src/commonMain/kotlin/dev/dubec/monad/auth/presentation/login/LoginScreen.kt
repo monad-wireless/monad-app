@@ -38,6 +38,7 @@ import monad.composeapp.generated.resources.field_label_email
 import monad.composeapp.generated.resources.field_label_password
 import monad.composeapp.generated.resources.login_screen
 import monad.composeapp.generated.resources.login_screen_forgot_password
+import monad.composeapp.generated.resources.login_screen_join_event
 import monad.composeapp.generated.resources.login_screen_login
 import monad.composeapp.generated.resources.login_screen_no_acc
 import monad.composeapp.generated.resources.login_screen_password_help_body
@@ -170,6 +171,14 @@ class LoginScreen : Screen, PreSessionScreen {
                     onClick = { screenModel.onEvent(LoginEvent.CreateAccountButtonClick) }
                 ) {
                     Text(text = stringResource(Res.string.login_screen_no_acc))
+                }
+
+                // Guest login by event QR (2026-12-09): a visitor with no invitation joins with
+                // the event's code and gets an account for that event only.
+                TextButton(
+                    onClick = { screenModel.onEvent(LoginEvent.JoinEventClick) }
+                ) {
+                    Text(text = stringResource(Res.string.login_screen_join_event))
                 }
 
             }

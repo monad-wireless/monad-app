@@ -5,6 +5,7 @@ import cafe.adriel.voyager.core.model.screenModelScope
 import kotlinx.coroutines.launch
 import dev.dubec.monad.auth.data.api.AuthService
 import dev.dubec.monad.auth.domain.AuthManager
+import dev.dubec.monad.auth.presentation.event.JoinEventScreen
 import dev.dubec.monad.auth.presentation.register.RegisterScreen
 import dev.dubec.monad.core.autofill.CredentialSave
 import dev.dubec.monad.core.navigation.NavigationManager
@@ -20,6 +21,9 @@ class LoginScreenModel(
         when(event) {
             is LoginEvent.CreateAccountButtonClick -> {
                 navigationManager.navigateTo(RegisterScreen())
+            }
+            LoginEvent.JoinEventClick -> {
+                navigationManager.navigateTo(JoinEventScreen())
             }
             LoginEvent.ForgotPasswordClick -> {
                 // Not a navigation. The TODO this replaces waited on a forgot-password SCREEN,

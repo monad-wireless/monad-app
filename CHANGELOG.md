@@ -34,6 +34,18 @@ sidecars on S3 and the upload times in App Store Connect:
 
 From 1.2.0+18 on, the two numbers must be equal.
 
+## 1.2.0+26 — 2026-12-09
+
+- Guest login by event QR. The sign-in screen has "Join an event": scan the event QR (or type its
+  code), see the event name and whether it is open, tick "I am 16 or older", accept the consent
+  text, then Join. The server (`POST /api/auth/guest`) mints an anonymous account and answers with
+  a token; no email and no password. `GET /api/auth/guest/{code}` is the preview.
+- Consent page ("What leaves this phone"): the DRAFT lab-network paragraph and the "except on
+  the lab network" exception are removed. The NEVER list says "No Wi-Fi data." again. Text
+  version `TERMS_VERSION` = `2026-12-09`. The `join_lab_network` step is not covered by this text.
+- A guest account works only while its event pass is open. After that the server answers 403
+  (AUTH_014) and the app returns to sign-in at its next launch, as for any refused token.
+
 ## 1.2.0+25 — 2026-12-03
 
 - New quest step `join_lab_network` (open-day option O1). It is voluntary: Join or Not now. The
