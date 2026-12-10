@@ -34,6 +34,20 @@ sidecars on S3 and the upload times in App Store Connect:
 
 From 1.2.0+18 on, the two numbers must be equal.
 
+## 1.2.0+29 — 2026-12-10
+
+- An event QR scanned while signed in asks before it does anything. A regular account sees the
+  event name and "Join as a guest", which signs this account out on this phone; Stay is the
+  default. A quest in progress refuses the switch. A guest who scans again stays as they are, so a
+  second scan never makes a second guest account.
+- A guest's account page shows the generated guest name and "Guest" instead of the synthetic
+  e-mail, has no "Change password" (a guest has none), and warns that logging out ends the guest
+  account on this phone.
+- The profile is a progress page: a level with a bar to the next one, the points, runs and
+  completed quests, a row of badges earned from what the account has done, and the recent quests.
+  The library coverage map is gone. Accounts with measurements also see the six-week chart and
+  the totals.
+
 ## 1.2.0+28 — 2026-12-09
 
 - One QR for the event. The phone camera opens `https://monad.dubec.dev/p/<code>` in the app

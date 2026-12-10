@@ -12,7 +12,10 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 data class ProfileStatsDto(
+    /** Lifetime points. The level reads this and nothing else, so it never goes down. */
     @SerialName("points_total") val pointsTotal: Float = 0f,
+    /** The figure the profile shows as "points" when the server sends it; otherwise [pointsTotal]. */
+    @SerialName("points_available") val pointsAvailable: Float? = null,
     @SerialName("quests_completed") val questsCompleted: Int = 0,
     /** Every run started, completed or not. Null from a backend that predates the field. */
     @SerialName("runs_total") val runsTotal: Int? = null,

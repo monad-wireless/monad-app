@@ -13,6 +13,7 @@ import dev.dubec.monad.core.image.createImageLoader
 import org.koin.core.context.startKoin
 import org.koin.dsl.KoinAppDeclaration
 import org.koin.mp.KoinPlatform.getKoin
+import dev.dubec.monad.auth.presentation.event.EventSwitchScreen
 import dev.dubec.monad.auth.presentation.event.JoinEventScreen
 import dev.dubec.monad.auth.presentation.login.LoginScreen
 import dev.dubec.monad.auth.presentation.register.RegisterScreen
@@ -238,8 +239,9 @@ private fun VoyagerNavigator.open(link: DeepLink) {
     when (link) {
         is DeepLink.Device -> push(DeviceScreen(slug = link.slug, questId = link.questId))
         is DeepLink.Marker -> push(MarkerScreen(code = link.code, scannedValue = link.scannedValue))
-        // Signed in already: joining would replace this session with a new guest account, and a
-        // second scan of a poster must never do that. The app stays where it is.
-        is DeepLink.EventPass -> Unit
+        // Signed in already: joining would replace this session with a new guest account, so a scan
+        // never does that by itself. Since 2026-12-10 it says so and offers the switch, with
+        // "Stay" first (EventSwitchScreen); a guest scanning again is told they are already in.
+        is DeepLink.EventPass -> push(EventSwitchScreen(code = link.code))
     }
 }

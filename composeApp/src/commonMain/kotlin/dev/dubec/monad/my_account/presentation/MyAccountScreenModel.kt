@@ -4,6 +4,7 @@ import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
 import kotlinx.coroutines.launch
 import dev.dubec.monad.auth.domain.AuthManager
+import dev.dubec.monad.auth.domain.GuestAccount
 import dev.dubec.monad.auth.presentation.login.LoginScreen
 import dev.dubec.monad.core.autofill.CredentialSave
 import dev.dubec.monad.core.navigation.NavigationManager
@@ -26,6 +27,7 @@ class MyAccountScreenModel(
             mutableState.value = state.value.copy(
                 userName = user?.name,
                 userEmail = user?.email ?: "",
+                isGuest = GuestAccount.isGuest(user?.email),
                 isLoading = false
             )
         }
@@ -33,7 +35,16 @@ class MyAccountScreenModel(
 
     fun onEvent(event: MyAccountEvent) {
         when (event) {
-            MyAccountEvent.LogoutClick -> logout()
+            // A guest cannot sign back in (no password), so the guest is told before it happens.
+            MyAccountEvent.LogoutClick ->
+                if (state.value.isGuest) mutableState.value = state.value.copy(showGuestLogoutDialog = true) else logout()
+            MyAccountEvent.ConfirmGuestLogout -> {
+                mutableState.value = state.value.copy(showGuestLogoutDialog = false)
+                logout()
+            }
+            MyAccountEvent.DismissGuestLogout -> {
+                mutableState.value = state.value.copy(showGuestLogoutDialog = false)
+            }
             MyAccountEvent.DeleteAccountClick -> {
                 mutableState.value = state.value.copy(showDeleteDialog = true, deleteError = null)
             }

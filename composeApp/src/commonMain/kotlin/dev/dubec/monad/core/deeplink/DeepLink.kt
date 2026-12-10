@@ -59,7 +59,8 @@ sealed interface DeepLink {
      *
      * Unlike the other two it is routed BEFORE a session exists: it is how a visitor gets one.
      * `App()` opens it on the login or registration screen as "Join an event" with the [code]
-     * filled in, and ignores it on a signed-in account (see `routeEventPass` in `App.kt`).
+     * filled in. On a signed-in account it opens `EventSwitchScreen`, which offers the switch to a
+     * guest account and never makes it by itself (2026-12-10).
      *
      * @param code lowercase, `[a-z0-9-]{8,64}`: the shape the server accepts (`AccessPassCode`)
      */

@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.koin.koinScreenModel
-import dev.dubec.monad.core.config.AppConfig
 import dev.dubec.monad.profile.presentation.ContributionSection
 import dev.dubec.monad.profile.presentation.ProfileScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
@@ -130,13 +129,28 @@ class MyAccountScreen : Screen {
                             )
                         }
 
-                        Text(
-                            text = state.userEmail,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Normal,
-                            color = Color.Gray,
-                            textAlign = TextAlign.Center
-                        )
+                        // A guest's e-mail is synthetic (`guest-…@guest.monad.invalid`) and means
+                        // nothing to the visitor, so a guest sees what the account is instead.
+                        if (state.isGuest) {
+                            Text(
+                                text = "Guest for this event",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFF5B6ECC),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .background(Color(0xFFE0E7FF))
+                                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                            )
+                        } else {
+                            Text(
+                                text = state.userEmail,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Normal,
+                                color = Color.Gray,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
 
                     // IP-145. The thing somebody opens this tab to look at, placed above the
@@ -145,7 +159,6 @@ class MyAccountScreen : Screen {
                         stats = profileState.stats,
                         isLoading = profileState.isLoading,
                         error = profileState.error,
-                        siteUrl = AppConfig.SITE_URL,
                         onRetry = profileModel::load,
                     )
 
@@ -183,8 +196,9 @@ class MyAccountScreen : Screen {
                     }
 
                     // The account's credential, in the same row shape as Notifications: a place
-                    // to go, not a destructive action.
-                    Column(
+                    // to go, not a destructive action. A guest has no password to change (it was
+                    // random and forgotten at mint), so the row would be a dead end.
+                    if (!state.isGuest) Column(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -279,6 +293,30 @@ class MyAccountScreen : Screen {
                         AppVersionLine()
                     }
                 }
+            }
+
+            if (state.showGuestLogoutDialog) {
+                AlertDialog(
+                    onDismissRequest = { screenModel.onEvent(MyAccountEvent.DismissGuestLogout) },
+                    title = { Text(text = "End your guest account?", fontWeight = FontWeight.SemiBold) },
+                    text = {
+                        Text(
+                            "A guest account has no password, so you cannot sign back in to it. " +
+                                "What you recorded stays with the study. Scanning the event code " +
+                                "again makes a new guest account that starts at level 1."
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { screenModel.onEvent(MyAccountEvent.ConfirmGuestLogout) }) {
+                            Text(text = "Log out", color = Color(0xFFDC2626), fontWeight = FontWeight.SemiBold)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { screenModel.onEvent(MyAccountEvent.DismissGuestLogout) }) {
+                            Text("Stay")
+                        }
+                    }
+                )
             }
 
             if (state.showChangePasswordDialog) {

@@ -113,7 +113,9 @@ class JoinEventScreenModel(
                 }
                 // A guest is never an operator, so the registration path is the right one: it sets
                 // the participant default and fetches the participant code.
-                authManager.saveUserFromRegister(email = response.email, name = null, token = token)
+                // The server's generated guest name ("Unpanicked Kyanu Reeves", 2026-12-10); a
+                // backend from before it answers null and the home screen says "Hello".
+                authManager.saveUserFromRegister(email = response.email, name = response.name, token = token)
                 mutableState.value = state.value.copy(isLoading = false)
                 navigationManager.replaceAll(MainContainerScreen())
             } catch (e: Exception) {
