@@ -7,8 +7,8 @@ state of this repository on that date. Decisions taken with the researcher the s
 |-------------|-------------------------------------------------------------------|
 | Signing     | Paid team. Push and Universal Links entitlements requested again. |
 | Platforms   | iOS TestFlight only for round 1. Android signups wait.            |
-| Upload path | Manual Xcode Archive to Organizer. No CI, no API key.             |
-| Testers     | External group, invited by email from the onboarding desk.        |
+| Upload path | CI since 2026-12-10: job `ios-testflight` in `build.yml`, API key. Was manual Xcode Archive. |
+| Testers     | External group, invited by email from the onboarding desk. A build joins the group by hand. |
 
 `STUDENT-BETA-FORMS.md` holds the recruitment copy. This file holds the distribution mechanics.
 
@@ -45,16 +45,14 @@ and the app calls itself "Monad Scan". The names may differ, the bundle IDs may 
 
 ---
 
-## 2. Verify the Team ID first
+## 2. The Team ID
 
-Everything else depends on this and it is not yet checked.
+**Verified 2026-12-10.** `3D6D8LQ6F2` is the paid Individual membership "Jakub Dubec". Xcode's
+account record lists it with `teamType = Individual` and `isFreeProvisioningTeam = 0`
+(`defaults read com.apple.dt.Xcode IDEProvisioningTeamByIdentifier`), and the development
+certificate carries it as `OU=3D6D8LQ6F2`. The enrolment kept the personal team's ID.
 
-`3D6D8LQ6F2` is the **free personal team**'s ID, and this repository has only ever known that one.
-App Store Connect holding an app record proves a paid Apple Developer Program membership now
-exists. It does not prove the membership kept the same Team ID.
-
-Read the live value in Xcode, under Settings then Accounts, beside the membership row. If it
-differs from `3D6D8LQ6F2`, change it in three places:
+If the membership ever changes, the ID must change in three places:
 
 1. `DEVELOPMENT_TEAM` in `iosApp/iosApp.xcodeproj/project.pbxproj`.
 2. The `CheckInWidget` target's copy of the same setting.
@@ -124,7 +122,46 @@ than that it happened. Your call. Nothing else in the app depends on Analytics.
 
 ## 4. App Store Connect
 
-### 4.1 Upload the first build
+### 4.1 Upload from CI (since 2026-12-10)
+
+`.github/workflows/build.yml` uploads on every push to `main` whose `monad.versionCode` App Store
+Connect does not list yet. The job `ios-testflight-check` asks App Store Connect first, on Linux.
+If the number is already there, which includes a rejected or expired build, the job ends green with
+a notice and nothing is archived. Otherwise `ios-testflight` does the following:
+
+1. It archives with the Apple Development identity, imported into a throwaway keychain.
+2. It exports with `.github/ios/ExportOptions.plist`. The export re-signs with the cloud-managed
+   Apple Distribution certificate and uploads the build.
+3. It waits until processing is `VALID`.
+4. It sets What to Test from `app-store/what-to-test.md`.
+
+**Adding the build to the external group stays manual (decision of 2026-12-10).** That also
+submits it to Beta App Review. So a build is never in students' hands without a click in App
+Store Connect. Internal testers get it after processing.
+
+So the release step is unchanged: bump `monad.versionCode` (skill `app-version-bump`), edit
+`app-store/what-to-test.md`, merge to `main`. `manageAppVersionAndBuildNumber` is `false` in the
+export options, so the App Store Connect number is always the `gradle.properties` number.
+
+Secrets live on the GitHub environment `ios-beta` (branch policy: `main` only). 1Password vault
+`MONAD Access` is the source of truth.
+
+| GitHub name | Kind | 1Password item | Holds |
+|---|---|---|---|
+| `ASC_KEY_P8_B64` | secret | `ios.monad-app.asc-api-key` (Document) | App Store Connect team API key, role Admin |
+| `ASC_KEY_ID` | variable | — | its Key ID |
+| `ASC_ISSUER_ID` | variable | — | the Issuer ID shown above the key list |
+| `IOS_DEV_CERT_P12_B64` | secret | `ios.monad-app.dev-cert` (Document) | `Apple Development: Jakub Dubec (GS862349S6)` with its private key, expires 2027-08-13 |
+| `IOS_DEV_CERT_P12_PASSWORD` | secret | `ios.monad-app.dev-cert-password` (Password) | the `.p12` password |
+| `IOS_GOOGLE_SERVICE_INFO_PLIST_B64` | secret | `ios.monad-app.google-service-info` (Document) | `GoogleService-Info.plist`, required in CI |
+
+Why the development certificate travels and the distribution one does not: archiving with
+automatic signing needs a development identity. Without one, Xcode mints a new development
+certificate on each runner and soon hits Apple's limit. Distribution signing is cloud-managed
+through the API key, which is why the key needs the Admin role. When the development certificate
+expires, export the renewed one and replace the two `IOS_DEV_CERT_*` secrets.
+
+### 4.1.0 Upload by hand (fallback)
 
 ```
 Xcode -> Product -> Destination -> Any iOS Device (arm64)
@@ -132,7 +169,8 @@ Xcode -> Product -> Archive
 Organizer -> Distribute App -> App Store Connect -> Upload
 ```
 
-Leave **Upload your app's symbols** checked. It is what makes a crash report readable, in Apple's
+In the Distribute dialog, turn **Manage Version and Build Number** OFF. Leave **Upload your app's
+symbols** checked. It is what makes a crash report readable, in Apple's
 Organizer and in Crashlytics alike.
 
 Export compliance is already answered: `ITSAppUsesNonExemptEncryption` is `false` in
@@ -374,13 +412,13 @@ bundle from `GET /api/lab/config`, so a tester who is not enrolled in a session 
 
 ## 7. Order of work
 
-1. Verify the Team ID (section 2). Everything depends on it.
+1. Team ID: verified 2026-12-10 (section 2).
 2. Open the project in Xcode. Confirm Signing and Capabilities shows Push Notifications and
    Associated Domains without an error. The entitlements file requests both.
 3. Create the APNs key and upload it to Firebase (section 3.2).
 4. Set `web.applinks.ios_app_ids` correctly and release the site, so the association file stops
    serving an empty claim.
-5. Archive and upload a build (section 4.1).
+5. Set up the `ios-beta` secrets once, then let a push to `main` upload (section 4.1).
 6. Create the reviewer account, write the review notes, fill Test Information (sections 4.2, 4.3).
 7. Submit for Beta App Review, create the external group.
 8. Work the onboarding desk (section 5).

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Export options for the ios-testflight job in .github/workflows/build.yml.
+
+  destination=upload makes `xcodebuild -exportArchive` sign with the cloud-managed Apple
+  Distribution certificate and send the build to App Store Connect in one step.
+
+  manageAppVersionAndBuildNumber MUST stay false. With it on, Xcode uploaded the next free App
+  Store Connect number while the app recorded monad.versionCode, and builds 14-17 drifted
+  (CHANGELOG.md, "Build numbers on App Store Connect").
+
+  This file lives outside iosApp/ on purpose: it is CI configuration, not app code, so editing it
+  does not need a build-number bump.
+-->
+<plist version="1.0">
+<dict>
+	<key>method</key>
+	<string>app-store-connect</string>
+	<key>destination</key>
+	<string>upload</string>
+	<key>signingStyle</key>
+	<string>automatic</string>
+	<key>teamID</key>
+	<string>3D6D8LQ6F2</string>
+	<key>manageAppVersionAndBuildNumber</key>
+	<false/>
+	<key>uploadSymbols</key>
+	<true/>
+	<key>testFlightInternalTestingOnly</key>
+	<false/>
+</dict>
+</plist>

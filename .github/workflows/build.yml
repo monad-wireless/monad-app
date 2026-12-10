@@ -1,8 +1,16 @@
 name: Build
 
-# The previous workflows were KMP-template leftovers: both were gated on
-# `github.event.repository.name == 'KMP-App-Template' && github.repository_owner == 'Kotlin'`,
-# so neither had ever run a single build for this repository.
+# One workflow for both platforms (it replaced build.yml + android-beta.yml on 2026-12-10).
+#
+#   branch / PR          compile checks: Android debug APK, iOS Kotlin/Native + framework link
+#   push to main         Android: signed release APK to the fixed `android-latest` link
+#                        iOS: archive + upload to App Store Connect, unless that build number is
+#                        already there, then wait for processing and set "What to Test"
+#
+# A build number reaches App Store Connect once. The iOS upload therefore runs only when
+# monad.versionCode names a build App Store Connect does not list yet, and every other push to main
+# exits that job green with a notice. Adding a build to the external TestFlight group stays manual.
+# Runbooks: ANDROID-BETA.md, TESTFLIGHT-BETA.md.
 
 on:
   push:
@@ -10,13 +18,16 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Branch runs cancel each other. Runs on main queue instead, so a newer push never kills an
+# upload half way.
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   android:
-    name: Android
+    name: Android (debug)
+    if: github.ref != 'refs/heads/main'
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v5
@@ -29,8 +40,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
 
       # google-services.json carries per-deployment Firebase secrets and is not in the repository.
-      # The build applies the Firebase plugins only when it is present, so CI builds without crash
-      # reporting and push — deliberately, so a fresh clone is always buildable.
+      # The build applies the Firebase plugins only when it is present, so a branch build has no
+      # crash reporting and push — deliberately, so a fresh clone is always buildable.
       - name: Assemble debug APK
         run: ./gradlew :composeApp:assembleDebug --stacktrace
 
@@ -45,8 +56,107 @@ jobs:
           path: composeApp/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
+  android-beta:
+    name: Android beta (release APK)
+    # The students' link always serves the newest build of main.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-26.04
+    # The signing secrets live on this environment, not on the repository. Its deployment branch
+    # policy admits only main, so no other branch, PR or workflow can read the key.
+    environment:
+      name: android-beta
+      url: https://github.com/monad-wireless/monad-app/releases/download/android-latest/monad-app.apk
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      # The keystore goes to RUNNER_TEMP, never into the checkout: BUILD_ID hashes
+      # `git status --porcelain`, and an untracked .jks would stamp every build `.dirty…`.
+      - name: Restore signing keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.MONAD_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::MONAD_KEYSTORE_B64 is not set — see ANDROID-BETA.md"
+            exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/monad-release.jks"
+          echo "MONAD_KEYSTORE_PATH=$RUNNER_TEMP/monad-release.jks" >> "$GITHUB_ENV"
+
+      # Written only when the secret is non-empty: an empty file still passes `file.exists()` in
+      # build.gradle.kts and then fails :processReleaseGoogleServices. google-services.json is
+      # gitignored, so it does not dirty BUILD_ID.
+      - name: Restore google-services.json
+        env:
+          GOOGLE_SERVICES_B64: ${{ secrets.MONAD_GOOGLE_SERVICES_B64 }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_B64" ]; then
+            echo "$GOOGLE_SERVICES_B64" | base64 --decode > composeApp/google-services.json
+          else
+            echo "::warning::MONAD_GOOGLE_SERVICES_B64 is not set — APK built without Crashlytics and push"
+          fi
+
+      # PKCS12 (keytool's default store type) has one password for the store and the key, so both
+      # Gradle inputs read the same secret. The alias is not secret and is an environment variable.
+      - name: Assemble release APK
+        env:
+          MONAD_KEYSTORE_PASSWORD: ${{ secrets.MONAD_KEYSTORE_PASSWORD }}
+          MONAD_KEY_ALIAS: ${{ vars.MONAD_KEY_ALIAS }}
+          MONAD_KEY_PASSWORD: ${{ secrets.MONAD_KEYSTORE_PASSWORD }}
+        run: ./gradlew :composeApp:assembleRelease --stacktrace
+
+      # AGP names an APK `-unsigned` when no signing config applied. Checking the signature itself
+      # as well catches a config that applied the wrong key file.
+      - name: Verify signature
+        run: |
+          apk=composeApp/build/outputs/apk/release/composeApp-release.apk
+          if [ ! -f "$apk" ]; then
+            ls -l composeApp/build/outputs/apk/release/
+            echo "::error::no signed release APK — signing config did not apply"
+            exit 1
+          fi
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)/apksigner"
+          "$apksigner" verify --print-certs "$apk"
+          cp "$apk" monad-app.apk
+          sha256sum monad-app.apk > monad-app.apk.sha256
+
+      - name: Publish android-latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          build_id=$(grep -o 'BUILD_ID: String = "[^"]*"' \
+            composeApp/build/generated/monad/commonMain/kotlin/dev/dubec/monad/core/config/BuildIdentity.kt \
+            | cut -d'"' -f2)
+          cat > notes.md <<EOF
+          Rolling Android beta of monad-app, rebuilt on every push to \`main\`.
+
+          - Build: \`${build_id}\`
+          - Commit: ${GITHUB_SHA}
+          - Built: $(date -u +%Y-%m-%dT%H:%MZ)
+
+          Install: open the link on the phone, download \`monad-app.apk\`, allow the browser to
+          install unknown apps when Android asks, then tap Install. A newer APK from the same
+          link installs over the old one and keeps the app's data.
+          EOF
+          gh release delete android-latest --cleanup-tag --yes || true
+          gh release create android-latest \
+            --target "$GITHUB_SHA" \
+            --title "Android beta (latest)" \
+            --notes-file notes.md \
+            --prerelease \
+            --latest=false \
+            monad-app.apk monad-app.apk.sha256
+
   ios:
-    name: iOS
+    name: iOS (compile)
     # iOS is the first-class target: background residency, beacon witnessing and socket pinning all
     # have their primary implementation here, so a broken iOS compile must fail the build rather
     # than be discovered on a bench.
@@ -68,3 +178,200 @@ jobs:
 
       - name: Link shared framework
         run: ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64 --stacktrace
+
+  ios-testflight-check:
+    name: iOS TestFlight (is this build number new?)
+    # Runs on Linux so a push without a versionCode bump costs seconds, not a macOS archive.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-26.04
+    environment: ios-beta
+    outputs:
+      exists: ${{ steps.check.outputs.exists }}
+      version: ${{ steps.version.outputs.version }}
+      build: ${{ steps.version.outputs.build }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Read version from gradle.properties
+        id: version
+        run: |
+          version=$(grep '^monad.version=' gradle.properties | cut -d= -f2)
+          build=$(grep '^monad.versionCode=' gradle.properties | cut -d= -f2)
+          if [ -z "$version" ] || [ -z "$build" ]; then
+            echo "::error::monad.version / monad.versionCode not found in gradle.properties"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+
+      - name: Restore App Store Connect API key
+        env:
+          ASC_KEY_P8_B64: ${{ secrets.ASC_KEY_P8_B64 }}
+        run: |
+          if [ -z "$ASC_KEY_P8_B64" ]; then
+            echo "::error::ASC_KEY_P8_B64 is not set — see TESTFLIGHT-BETA.md section 4.1"
+            exit 1
+          fi
+          echo "$ASC_KEY_P8_B64" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"
+
+      - name: Install the App Store Connect client
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet 'pyjwt[crypto]==2.10.1'
+
+      - name: Ask App Store Connect
+        id: check
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" .github/ios/testflight.py exists \
+            --key-id "${{ vars.ASC_KEY_ID }}" --issuer-id "${{ vars.ASC_ISSUER_ID }}" \
+            --key-path "$RUNNER_TEMP/AuthKey.p8" --bundle-id dev.dubec.monad \
+            --version "${{ steps.version.outputs.version }}" --build "${{ steps.version.outputs.build }}" \
+            | tee -a "$GITHUB_OUTPUT"
+
+  ios-testflight:
+    name: iOS TestFlight (archive, upload, What to Test)
+    needs: ios-testflight-check
+    if: needs.ios-testflight-check.outputs.exists == 'false'
+    runs-on: macos-15
+    environment: ios-beta
+    timeout-minutes: 120
+    # A cancelled upload is safe, a half-finished one is confusing: never cancel this job.
+    concurrency:
+      group: ios-testflight
+      cancel-in-progress: false
+    env:
+      VERSION: ${{ needs.ios-testflight-check.outputs.version }}
+      BUILD: ${{ needs.ios-testflight-check.outputs.build }}
+      ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v5
+
+      # The Xcode build phase runs `./gradlew :composeApp:embedAndSignAppleFrameworkForXcode`,
+      # so Java and Gradle must be ready before xcodebuild starts.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      # Everything secret goes to RUNNER_TEMP, never into the checkout (see the clean-tree step).
+      - name: Restore App Store Connect API key
+        env:
+          ASC_KEY_P8_B64: ${{ secrets.ASC_KEY_P8_B64 }}
+        run: |
+          echo "$ASC_KEY_P8_B64" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/AuthKey.p8" >> "$GITHUB_ENV"
+
+      # The archive is signed with the existing Apple Development identity. Without it, automatic
+      # signing would mint a new development certificate on every runner and hit Apple's limit.
+      # The export re-signs with the cloud-managed Apple Distribution certificate through the API
+      # key, so no distribution certificate ever leaves Apple.
+      - name: Import the development certificate into a throwaway keychain
+        env:
+          P12_B64: ${{ secrets.IOS_DEV_CERT_P12_B64 }}
+          P12_PASSWORD: ${{ secrets.IOS_DEV_CERT_P12_PASSWORD }}
+        run: |
+          if [ -z "$P12_B64" ]; then
+            echo "::error::IOS_DEV_CERT_P12_B64 is not set — see TESTFLIGHT-BETA.md section 4.1"
+            exit 1
+          fi
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          keychain_password=$(openssl rand -base64 24)
+          echo "$P12_B64" | base64 --decode > "$RUNNER_TEMP/dev.p12"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$RUNNER_TEMP/dev.p12" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$keychain"
+          security set-key-partition-list -S apple-tool:,apple: -k "$keychain_password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/dev.p12"
+          security find-identity -v -p codesigning "$keychain"
+
+      # Required here, unlike on a branch: an archive without the plist ships with no Crashlytics
+      # and no push, and nothing reports it (TESTFLIGHT-BETA.md section 3.1).
+      - name: Restore GoogleService-Info.plist
+        env:
+          PLIST_B64: ${{ secrets.IOS_GOOGLE_SERVICE_INFO_PLIST_B64 }}
+        run: |
+          if [ -z "$PLIST_B64" ]; then
+            echo "::error::IOS_GOOGLE_SERVICE_INFO_PLIST_B64 is not set — see TESTFLIGHT-BETA.md section 4.1"
+            exit 1
+          fi
+          echo "$PLIST_B64" | base64 --decode > iosApp/iosApp/GoogleService-Info.plist
+          plutil -lint iosApp/iosApp/GoogleService-Info.plist
+
+      # BUILD_ID hashes `git status --porcelain`. A dirty tree here would stamp every recording
+      # of this TestFlight build `.dirty…`, which is how App Store Connect 14 and 15 became
+      # indistinguishable.
+      - name: Require a clean tree
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --porcelain
+            echo "::error::the checkout is dirty; BUILD_ID would carry .dirty"
+            exit 1
+          fi
+
+      - name: Archive
+        run: |
+          xcodebuild archive \
+            -project iosApp/iosApp.xcodeproj \
+            -scheme iosApp \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Monad.xcarchive" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - name: Check the archive carries the expected numbers
+        run: |
+          plist="$RUNNER_TEMP/Monad.xcarchive/Info.plist"
+          got_version=$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' "$plist")
+          got_build=$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleVersion' "$plist")
+          echo "archive: $got_version ($got_build), gradle.properties: $VERSION ($BUILD)"
+          if [ "$got_version" != "$VERSION" ] || [ "$got_build" != "$BUILD" ]; then
+            echo "::error::archive numbers disagree with gradle.properties"
+            exit 1
+          fi
+
+      - name: Export and upload to App Store Connect
+        run: |
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Monad.xcarchive" \
+            -exportOptionsPlist .github/ios/ExportOptions.plist \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - name: Install the App Store Connect client
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet 'pyjwt[crypto]==2.10.1'
+
+      - name: Wait for processing and set What to Test
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" .github/ios/testflight.py distribute \
+            --key-id "$ASC_KEY_ID" --issuer-id "$ASC_ISSUER_ID" --key-path "$ASC_KEY_PATH" \
+            --bundle-id dev.dubec.monad --version "$VERSION" --build "$BUILD" \
+            --what-to-test app-store/what-to-test.md
+
+      - name: Delete the keychain and the key
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
+          rm -f "$RUNNER_TEMP/AuthKey.p8"
