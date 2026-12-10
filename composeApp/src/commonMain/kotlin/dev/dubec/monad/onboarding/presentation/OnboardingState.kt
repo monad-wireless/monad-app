@@ -7,13 +7,19 @@ data class OnboardingState(
     val currentPage: Int = 0,
     val grantedPermissions: Set<Permission> = emptySet(),
     val deniedPermanently: Set<Permission> = emptySet(),
-    val isLoading: Boolean = false
+    val isLoading: Boolean = false,
+    /**
+     * The pages of this run. All of them, except for an install opened by an event QR: that run
+     * drops [OnboardingStep.TERMS], because the join screen shows the same text with the 16+ and
+     * consent ticks, and that is the consent the server stores (researcher's decision 2026-12-09).
+     */
+    val steps: List<OnboardingStep> = OnboardingStep.entries,
 ) {
-    val totalPages: Int = OnboardingStep.entries.size
+    val totalPages: Int = steps.size
 
     val isLastPage: Boolean = currentPage == totalPages - 1
 
-    val currentStep: OnboardingStep = OnboardingStep.entries.getOrElse(currentPage) { OnboardingStep.WELCOME }
+    val currentStep: OnboardingStep = steps.getOrElse(currentPage) { OnboardingStep.WELCOME }
 
     fun isPermissionGranted(permission: Permission): Boolean = permission in grantedPermissions
 

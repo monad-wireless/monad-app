@@ -75,6 +75,14 @@ object PendingDeepLink {
      */
     fun consume(): DeepLink? = _parked.getAndUpdate { null }
 
+    /**
+     * Take the parked link only if it is an event pass, else leave it parked. Atomic like
+     * [consume]. The pre-session screens use it: an event pass is the one link routed before a
+     * session exists, and a sticker parked meanwhile must still wait for the sign-in.
+     */
+    fun consumeEventPass(): DeepLink.EventPass? =
+        _parked.getAndUpdate { if (it is DeepLink.EventPass) null else it } as? DeepLink.EventPass
+
     /** Whether something is waiting. Read-only; does not clear. */
     fun isPending(): Boolean = _parked.value != null
 

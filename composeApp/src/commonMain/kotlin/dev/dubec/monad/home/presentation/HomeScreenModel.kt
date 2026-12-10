@@ -42,10 +42,10 @@ class HomeScreenModel(
     private companion object {
         /**
          * The quests the board shows first, in this order (researcher's choice: Counting
-         * 2026-10-17, Zone count and Fingerprint 2026-11-23). Everything else follows in the
-         * server's order.
+         * 2026-10-17, Zone count and Fingerprint 2026-11-23, Radio hunt on top 2026-12-09 for
+         * the Open Day). Everything else follows in the server's order.
          */
-        val PINNED = listOf("Counting", "Zone count", "Fingerprint")
+        val PINNED = listOf("Radio hunt", "Counting", "Zone count", "Fingerprint")
 
         /** Position on the board: a pinned quest by its place in [PINNED], the rest after them. */
         fun boardRank(name: String): Int =

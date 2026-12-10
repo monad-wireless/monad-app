@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import dev.dubec.monad.auth.presentation.login.LoginScreen
 import dev.dubec.monad.core.data.repository.SettingsRepository
+import dev.dubec.monad.core.deeplink.DeepLink
+import dev.dubec.monad.core.deeplink.PendingDeepLink
 import dev.dubec.monad.core.navigation.NavigationManager
 
 class OnboardingScreenModel(
@@ -17,6 +19,24 @@ class OnboardingScreenModel(
 
     private val _events = Channel<OnboardingEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
+
+    init {
+        // An install opened by an event QR skips the consent page: the join screen shows the
+        // same text and records the consent. Observed, not read once, because the platform may
+        // deliver the link after this screen exists. Dropped only while the visitor is still
+        // before the page, so the page index never jumps.
+        screenModelScope.launch {
+            PendingDeepLink.parked.collect { if (it is DeepLink.EventPass) dropTermsPage() }
+        }
+    }
+
+    private fun dropTermsPage() {
+        val s = state.value
+        val terms = s.steps.indexOf(OnboardingStep.TERMS)
+        if (terms >= 0 && s.currentPage < terms) {
+            mutableState.value = s.copy(steps = s.steps - OnboardingStep.TERMS)
+        }
+    }
 
     fun onNextClick() {
         val currentState = state.value

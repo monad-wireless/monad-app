@@ -116,6 +116,11 @@
                     android:scheme="https"
                     android:host="monad.dubec.dev"
                     android:pathPrefix="/m/" />
+                <!-- 2026-12-09 — event QR (guest login): opens "Join an event" with the code. -->
+                <data
+                    android:scheme="https"
+                    android:host="monad.dubec.dev"
+                    android:pathPrefix="/p/" />
             </intent-filter>
         </activity>
 

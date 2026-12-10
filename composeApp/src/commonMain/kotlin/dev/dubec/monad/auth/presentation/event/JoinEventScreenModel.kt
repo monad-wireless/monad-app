@@ -27,6 +27,9 @@ data class JoinEventState(
 
 sealed interface JoinEventEvent {
     data class Scanned(val text: String) : JoinEventEvent
+
+    /** The code an event link opened the screen with. Checked once; a recomposition is a no-op. */
+    data class Prefill(val code: String) : JoinEventEvent
     data class TypedCodeChange(val value: String) : JoinEventEvent
     data object SubmitTypedCode : JoinEventEvent
     data class AgeConfirmedChange(val value: Boolean) : JoinEventEvent
@@ -50,9 +53,17 @@ class JoinEventScreenModel(
     private val authService: AuthService,
 ) : StateScreenModel<JoinEventState>(JoinEventState()) {
 
+    /** The screen model outlives a recomposition and a rotation; the link is checked once. */
+    private var prefilled = false
+
     fun onEvent(event: JoinEventEvent) {
         when (event) {
             is JoinEventEvent.Scanned -> lookUp(event.text)
+            is JoinEventEvent.Prefill -> if (!prefilled) {
+                prefilled = true
+                mutableState.value = state.value.copy(typedCode = event.code)
+                lookUp(event.code)
+            }
             is JoinEventEvent.TypedCodeChange -> mutableState.value = state.value.copy(typedCode = event.value, error = null)
             JoinEventEvent.SubmitTypedCode -> lookUp(state.value.typedCode)
             is JoinEventEvent.AgeConfirmedChange -> mutableState.value = state.value.copy(ageConfirmed = event.value, error = null)

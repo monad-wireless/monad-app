@@ -54,6 +54,19 @@ sealed interface DeepLink {
         override val scannedValue: String get() = "$DEEP_LINK_ROOT/m/$code"
     }
 
+    /**
+     * An event QR: `https://monad.dubec.dev/p/event-abcdefgh` (2026-12-09, guest login).
+     *
+     * Unlike the other two it is routed BEFORE a session exists: it is how a visitor gets one.
+     * `App()` opens it on the login or registration screen as "Join an event" with the [code]
+     * filled in, and ignores it on a signed-in account (see `routeEventPass` in `App.kt`).
+     *
+     * @param code lowercase, `[a-z0-9-]{8,64}`: the shape the server accepts (`AccessPassCode`)
+     */
+    data class EventPass(val code: String) : DeepLink {
+        override val scannedValue: String get() = "$DEEP_LINK_ROOT/p/$code"
+    }
+
 }
 
 /**
@@ -88,6 +101,15 @@ object DeepLinkParser {
      */
     private val MARKER_CODE_REGEX = Regex("^[A-Za-z0-9][A-Za-z0-9-]{0,63}$")
 
+    private const val EVENT_PASS_PATH_PREFIX = "/p/"
+
+    /**
+     * The server's pass-code shape (`App\Access\AccessPassCode`, and `EventPassCode` on the join
+     * screen). Lowercased before the match, as both of those do: the code is case-insensitive,
+     * the `/p/` prefix is not (it is what the AASA component and the manifest match).
+     */
+    private val EVENT_PASS_CODE_REGEX = Regex("^[a-z0-9-]{8,64}$")
+
     /**
      * @param url the raw URL as delivered by the platform
      * @return the parsed link, or `null` when the URL is not a link we handle —
@@ -121,6 +143,12 @@ object DeepLinkParser {
             val code = path.removePrefix(MARKER_PATH_PREFIX).trimEnd('/')
             if (!MARKER_CODE_REGEX.matches(code)) return null
             return DeepLink.Marker(code = code)
+        }
+
+        if (path.startsWith(EVENT_PASS_PATH_PREFIX)) {
+            val code = path.removePrefix(EVENT_PASS_PATH_PREFIX).trimEnd('/').lowercase()
+            if (!EVENT_PASS_CODE_REGEX.matches(code)) return null
+            return DeepLink.EventPass(code = code)
         }
 
         return null

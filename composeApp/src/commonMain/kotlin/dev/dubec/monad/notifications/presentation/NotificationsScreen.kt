@@ -77,6 +77,8 @@ class NotificationsScreen : Screen {
                 is InboxDestination.Link -> when (val link = destination.link) {
                     is DeepLink.Device -> navigator.push(DeviceScreen(slug = link.slug, questId = link.questId))
                     is DeepLink.Marker -> navigator.push(MarkerScreen(code = link.code, scannedValue = link.scannedValue))
+                    // The inbox is signed-in only, and an event link never replaces a session.
+                    is DeepLink.EventPass -> Unit
                 }
             }
             if (state.destination != null) screenModel.onEvent(NotificationsEvent.DestinationHandled)

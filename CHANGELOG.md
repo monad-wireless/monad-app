@@ -34,6 +34,20 @@ sidecars on S3 and the upload times in App Store Connect:
 
 From 1.2.0+18 on, the two numbers must be equal.
 
+## 1.2.0+28 — 2026-12-09
+
+- One QR for the event. The phone camera opens `https://monad.dubec.dev/p/<code>` in the app
+  (iOS Universal Link, Android App Link; the site claims `/p/*` since 2026-12-09). A visitor
+  without a session lands on "Join an event" with the code already checked: tick 16+ and the
+  consent, tap Join. A fresh install runs the onboarding first (Bluetooth and camera), then the
+  join screen. That onboarding skips its consent page ("What leaves this phone"): the join screen
+  shows the same text with the 16+ and consent ticks. A signed-in account ignores an event link, so a scan never replaces a session.
+  Without the app the link opens the site's install page, which asks for a second scan.
+
+## 1.2.0+27 — 2026-12-09
+
+- The quest board shows Radio hunt first, then Counting, Zone count and Fingerprint.
+
 ## 1.2.0+26 — 2026-12-09
 
 - Guest login by event QR. The sign-in screen has "Join an event": scan the event QR (or type its

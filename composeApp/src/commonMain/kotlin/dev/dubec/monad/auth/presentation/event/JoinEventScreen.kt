@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -47,12 +48,26 @@ import dev.icerock.moko.permissions.compose.rememberPermissionsControllerFactory
  * permission controller is bound here, outside any dialog (see `CardScanner`).
  *
  * [PreSessionScreen] for the same reason as the login screen: a link scanned meanwhile waits.
+ *
+ * @param initialCode the code of an event QR the phone camera opened the app with (`App()` routes
+ *   a parked `DeepLink.EventPass` here). The screen checks it at once, so the visitor sees the
+ *   event and the consent without scanning in the app.
  */
-class JoinEventScreen : Screen, PreSessionScreen {
+class JoinEventScreen(private val initialCode: String? = null) : Screen, PreSessionScreen {
+    /**
+     * Keyed by the code, as `DeviceScreen` and `MarkerScreen` are by theirs: a second event link
+     * replaces this screen, and with the class-name key the new screen would get the old screen
+     * model, which has already used its prefill and would ignore the new code.
+     */
+    override val key: String get() = "join-event-${initialCode ?: ""}"
+
     @Composable
     override fun Content() {
         val screenModel = koinScreenModel<JoinEventScreenModel>()
         val state by screenModel.state.collectAsState()
+        LaunchedEffect(initialCode) {
+            initialCode?.let { screenModel.onEvent(JoinEventEvent.Prefill(it)) }
+        }
         val permFactory = rememberPermissionsControllerFactory()
         val permissions = remember(permFactory) { permFactory.createPermissionsController() }
         BindEffect(permissions)
@@ -73,7 +88,14 @@ class JoinEventScreen : Screen, PreSessionScreen {
                 }
 
                 val pass = state.pass
-                if (pass == null) {
+                // A code from a link is being checked: no camera yet. It appears only if that
+                // check fails (an error) or the visitor asks to scan another code.
+                // Not keyed on isLoading: the first frame comes before the check starts. A failed
+                // check bumps scanAttempt, and "Scan another code" does too.
+                val checkingLink = pass == null && initialCode != null && state.scanAttempt == 0 && state.error == null
+                if (checkingLink) {
+                    Text(text = "Checking the event code…", style = MaterialTheme.typography.bodyMedium)
+                } else if (pass == null) {
                     Text(
                         text = "Scan the event QR code. You get a guest account for this event only: no email, no password.",
                         style = MaterialTheme.typography.bodyMedium,

@@ -13,6 +13,9 @@ import dev.dubec.monad.core.image.createImageLoader
 import org.koin.core.context.startKoin
 import org.koin.dsl.KoinAppDeclaration
 import org.koin.mp.KoinPlatform.getKoin
+import dev.dubec.monad.auth.presentation.event.JoinEventScreen
+import dev.dubec.monad.auth.presentation.login.LoginScreen
+import dev.dubec.monad.auth.presentation.register.RegisterScreen
 import dev.dubec.monad.auth.presentation.splash.SplashScreen
 import dev.dubec.monad.core.di.appModule
 import dev.dubec.monad.core.di.platformModule
@@ -167,6 +170,26 @@ fun App() {
                     }
                 }
 
+                // 2026-12-09 — the event QR is the one link routed BEFORE a session: it is how a
+                // visitor gets one. Only on the login, registration and join screens: the splash
+                // and the onboarding replace themselves (the splash asynchronously, see above), so
+                // a screen pushed over them would be destroyed. A fresh install therefore runs the
+                // onboarding first, which asks for Bluetooth and the camera that a quest needs, and
+                // lands here when the onboarding replaces itself with the login screen.
+                val top = navigator.lastItem
+                val eventSurface = top is LoginScreen || top is RegisterScreen || top is JoinEventScreen
+                LaunchedEffect(top) {
+                    if (!eventSurface) return@LaunchedEffect
+                    PendingDeepLink.parked.collect { pending ->
+                        if (pending !is DeepLink.EventPass) return@collect
+                        val link = PendingDeepLink.consumeEventPass() ?: return@collect
+                        val join = JoinEventScreen(initialCode = link.code)
+                        // A second scan while the join screen is open means the visitor meant
+                        // this code: replace, so Back still leads to the login screen.
+                        if (navigator.lastItem is JoinEventScreen) navigator.replace(join) else navigator.push(join)
+                    }
+                }
+
                 // The autofill session, closed so a password manager may offer to save what was
                 // just accepted. Here rather than on the login screen because that screen is
                 // destroyed by `replaceAll` in the same breath as the success it would react to —
@@ -215,5 +238,8 @@ private fun VoyagerNavigator.open(link: DeepLink) {
     when (link) {
         is DeepLink.Device -> push(DeviceScreen(slug = link.slug, questId = link.questId))
         is DeepLink.Marker -> push(MarkerScreen(code = link.code, scannedValue = link.scannedValue))
+        // Signed in already: joining would replace this session with a new guest account, and a
+        // second scan of a poster must never do that. The app stays where it is.
+        is DeepLink.EventPass -> Unit
     }
 }
