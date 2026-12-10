@@ -34,6 +34,14 @@ sidecars on S3 and the upload times in App Store Connect:
 
 From 1.2.0+18 on, the two numbers must be equal.
 
+## 1.2.0+30 — 2026-12-10
+
+- iOS: the minimum iOS version is fixed at 17.0 for the app and the widget. It was
+  `$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)`, which Xcode 27 resolves to 17.0 and the CI Xcode 26.3
+  to a version below the 16.1 the Live Activity needs, so the CI archive of 1.2.0+29 failed to
+  compile the widget. 1.2.0+29 never reached App Store Connect.
+- Meant as the first build that CI uploads (`build.yml`, jobs `ios-gate` and `ios-release`).
+
 ## 1.2.0+29 — 2026-12-10
 
 - An event QR scanned while signed in asks before it does anything. A regular account sees the
