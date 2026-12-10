@@ -7,7 +7,7 @@ state of this repository on that date. Decisions taken with the researcher the s
 |-------------|-------------------------------------------------------------------|
 | Signing     | Paid team. Push and Universal Links entitlements requested again. |
 | Platforms   | iOS TestFlight only for round 1. Android signups wait.            |
-| Upload path | CI since 2026-12-10: job `ios-testflight` in `build.yml`, API key. Was manual Xcode Archive. |
+| Upload path | CI since 2026-12-10: jobs `ios-gate` + `ios-release` in `build.yml`, API key. Was manual Xcode Archive. |
 | Testers     | External group, invited by email from the onboarding desk. A build joins the group by hand. |
 
 `STUDENT-BETA-FORMS.md` holds the recruitment copy. This file holds the distribution mechanics.
@@ -125,9 +125,9 @@ than that it happened. Your call. Nothing else in the app depends on Analytics.
 ### 4.1 Upload from CI (since 2026-12-10)
 
 `.github/workflows/build.yml` uploads on every push to `main` whose `monad.versionCode` App Store
-Connect does not list yet. The job `ios-testflight-check` asks App Store Connect first, on Linux.
+Connect does not list yet. The job `ios-gate` asks App Store Connect first, on Linux.
 If the number is already there, which includes a rejected or expired build, the job ends green with
-a notice and nothing is archived. Otherwise `ios-testflight` does the following:
+a notice and nothing is archived. Otherwise `ios-release` does the following:
 
 1. It archives with the Apple Development identity, imported into a throwaway keychain.
 2. It exports with `.github/ios/ExportOptions.plist`. The export re-signs with the cloud-managed

@@ -4,7 +4,7 @@ iOS goes through TestFlight (`TESTFLIGHT-BETA.md`). Android goes through one lin
 
     https://github.com/monad-wireless/monad-app/releases/download/android-latest/monad-app.apk
 
-The job `android-beta` in `.github/workflows/build.yml` rebuilds it on every push to `main`
+The job `android-release` in `.github/workflows/build.yml` rebuilds it on every push to `main`
 (or by hand: Actions → Build → Run workflow, on that branch). It deletes and recreates the
 `android-latest` pre-release, so the link always serves the newest build. The release notes carry
 the `BUILD_ID`, which is the same string a session sidecar records.
@@ -34,8 +34,7 @@ keystore makes the link an update channel.
 
 GitHub holds copies on the environment `android-beta`, whose deployment branch policy admits only
 `main`. No repository-level secret exists. Secrets: `MONAD_KEYSTORE_B64`,
-`MONAD_KEYSTORE_PASSWORD`, `MONAD_GOOGLE_SERVICES_B64` (optional; without it the APK has no
-Crashlytics or push and the run prints a warning). Variable: `MONAD_KEY_ALIAS`.
+`MONAD_KEYSTORE_PASSWORD`, `MONAD_GOOGLE_SERVICES_B64` (required since 2026-12-10, as on iOS). Variable: `MONAD_KEY_ALIAS`.
 
 To rotate or re-sync a GitHub copy, pipe the value from 1Password straight into `gh secret set
 --env android-beta`, as in the setup below. Nothing is written to disk.
