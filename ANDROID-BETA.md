@@ -4,8 +4,8 @@ iOS goes through TestFlight (`TESTFLIGHT-BETA.md`). Android goes through one lin
 
     https://github.com/monad-wireless/monad-app/releases/download/android-latest/monad-app.apk
 
-The job `android-release` in `.github/workflows/build.yml` rebuilds it on every push to `main`
-(or by hand: Actions → Build → Run workflow, on that branch). It deletes and recreates the
+The job `android` in `.github/workflows/release.yml` runs the unit tests and rebuilds it on every
+push to `main` that changes the app (or by hand: Actions → Release → Run workflow). It deletes and recreates the
 `android-latest` pre-release, so the link always serves the newest build. The release notes carry
 the `BUILD_ID`, which is the same string a session sidecar records.
 

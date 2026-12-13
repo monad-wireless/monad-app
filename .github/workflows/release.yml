@@ -1,0 +1,133 @@
+name: Release
+
+# A push to main that changes the app: the release builds ARE the check (ci.yml covers every other
+# branch), so no commit is built twice.
+#   android  unit tests, signed APK, the android-latest prerelease link (ANDROID-BETA.md)
+#   ios      build number must be new on App Store Connect, then archive, upload, What to Test
+#            (TESTFLIGHT-BETA.md; adding the build to the external group stays manual)
+# A change outside the app (docs, this file) releases nothing; run it by hand with workflow_dispatch.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - composeApp/**
+      - iosApp/**
+      - gradle/**
+      - '*.gradle.kts'
+      - gradle.properties
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  # Never cancel a release half way.
+  cancel-in-progress: false
+
+jobs:
+  android:
+    name: Android
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    environment:
+      name: android-beta
+      url: https://github.com/monad-wireless/monad-app/releases/download/android-latest/monad-app.apk
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/gradle
+
+      # Secrets go to RUNNER_TEMP or gitignored paths: BUILD_ID hashes `git status --porcelain`.
+      - name: Restore secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.MONAD_KEYSTORE_B64 }}
+          GOOGLE_SERVICES_B64: ${{ secrets.MONAD_GOOGLE_SERVICES_B64 }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/monad-release.jks"
+          echo "$GOOGLE_SERVICES_B64" | base64 --decode > composeApp/google-services.json
+          echo "MONAD_KEYSTORE_PATH=$RUNNER_TEMP/monad-release.jks" >> "$GITHUB_ENV"
+          test -z "$(git status --porcelain)"
+
+      - name: Test and build the signed APK
+        env:
+          MONAD_KEY_ALIAS: ${{ vars.MONAD_KEY_ALIAS }}
+          MONAD_KEYSTORE_PASSWORD: ${{ secrets.MONAD_KEYSTORE_PASSWORD }}
+          MONAD_KEY_PASSWORD: ${{ secrets.MONAD_KEYSTORE_PASSWORD }}
+        run: |
+          ./gradlew :composeApp:testDebugUnitTest :composeApp:assembleRelease
+          apk=composeApp/build/outputs/apk/release/composeApp-release.apk
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)/apksigner" verify --print-certs "$apk"
+          cp "$apk" monad-app.apk
+          sha256sum monad-app.apk > monad-app.apk.sha256
+
+      - name: Publish android-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          build_id=$(grep -o 'BUILD_ID: String = "[^"]*"' \
+            composeApp/build/generated/monad/commonMain/kotlin/dev/dubec/monad/core/config/BuildIdentity.kt | cut -d'"' -f2)
+          gh release delete android-latest --cleanup-tag --yes || true
+          gh release create android-latest monad-app.apk monad-app.apk.sha256 \
+            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Android beta (latest)" \
+            --notes "Build \`$build_id\`. Open the link on the phone, download \`monad-app.apk\`, allow the browser to install unknown apps, tap Install. A newer APK installs over the old one and keeps the app's data."
+
+  ios:
+    name: iOS
+    runs-on: macos-15
+    timeout-minutes: 120
+    environment: ios-beta
+    env:
+      ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v5
+
+      # The archive signs with the existing Apple Development identity, so CI does not mint a new
+      # development certificate per runner. The export signs with the cloud-managed distribution
+      # certificate through the API key. The plist is gitignored, so BUILD_ID stays clean.
+      - name: Restore secrets
+        env:
+          ASC_KEY_P8_B64: ${{ secrets.ASC_KEY_P8_B64 }}
+          P12_B64: ${{ secrets.IOS_DEV_CERT_P12_B64 }}
+          P12_PASSWORD: ${{ secrets.IOS_DEV_CERT_P12_PASSWORD }}
+          PLIST_B64: ${{ secrets.IOS_GOOGLE_SERVICE_INFO_PLIST_B64 }}
+        run: |
+          echo "$ASC_KEY_P8_B64" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/AuthKey.p8" >> "$GITHUB_ENV"
+          echo "$PLIST_B64" | base64 --decode > iosApp/iosApp/GoogleService-Info.plist
+          plutil -lint iosApp/iosApp/GoogleService-Info.plist
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password=$(openssl rand -base64 24)
+          echo "$P12_B64" | base64 --decode > "$RUNNER_TEMP/dev.p12"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/dev.p12" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$keychain"
+          security set-key-partition-list -S apple-tool:,apple: -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          security find-identity -v -p codesigning "$keychain"
+          test -z "$(git status --porcelain)"
+
+      # Seconds, before the 30-minute build. App Store Connect never takes a build number twice,
+      # and an app change on main must come with a new one (app-version-bump), so a used number
+      # fails the run with that message.
+      - name: Build number is new on App Store Connect
+        run: pipx run .github/ios/testflight.py gate
+
+      - uses: ./.github/actions/ios
+
+      - name: Archive and upload
+        run: |
+          auth=(-allowProvisioningUpdates -authenticationKeyPath "$ASC_KEY_PATH"
+                -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          xcodebuild archive -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Monad.xcarchive" "${auth[@]}"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Monad.xcarchive" \
+            -exportOptionsPlist .github/ios/ExportOptions.plist -exportPath "$RUNNER_TEMP/export" "${auth[@]}"
+
+      - name: Wait for processing, set What to Test
+        run: pipx run .github/ios/testflight.py distribute

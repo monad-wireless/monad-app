@@ -34,6 +34,23 @@ sidecars on S3 and the upload times in App Store Connect:
 
 From 1.2.0+18 on, the two numbers must be equal.
 
+## 1.2.0+32 — 2026-12-13
+
+- Same app code as 1.2.0+31. A new number because +31 is already on android-latest.
+- Build: `kotlin.native.jvmArgs=-Xmx4g`. With the compiler daemon off, the Kotlin/Native compiler
+  runs in its own JVM with the default heap, and the Release framework link ran out of it on CI
+  ("OutOfMemoryError: Java heap space", run 49152886877). `org.gradle.caching` is removed: every
+  commit changes `BuildIdentity.kt`, so the cache could not hit across commits.
+- CI: `build.yml` is replaced by two workflows, and no job is conditional:
+  - `ci.yml`, for pushes to branches other than main (a pull request shows these runs): Android
+    unit tests and debug APK, unsigned iOS Release build.
+  - `release.yml`, for main when app paths change: Android unit tests, signed APK, android-latest;
+    iOS build-number check, archive, TestFlight. The release builds are the check, so no commit is
+    built twice.
+  - Shared setup lives in `.github/actions/gradle` and `.github/actions/ios` (Kotlin/Native
+    toolchain cache, Xcode pinned to 26.3).
+  - A used build number now fails the iOS job before the build. It ended green before.
+
 ## 1.2.0+31 — 2026-12-13
 
 - Android identity frame: the broadcaster now always advertises with `ADVERTISE_MODE_LOW_LATENCY`
@@ -48,9 +65,9 @@ From 1.2.0+18 on, the two numbers must be equal.
 - Operators are asked for the notification permission when they open Approvals, because the old
   prompt came only after a first completed quest and an operator may never complete one.
 - Settings: operators get a third toggle, "Approval alerts" (`notify_admin_alerts`, default on).
-- Build: `org.gradle.caching=true`. CI (`build.yml`) runs the App Store gate first and builds iOS once
-  per push (the archive on a release push, the check otherwise), and caches `~/.konan` and the
-  Gradle build cache across the iOS jobs. No change to the app binary.
+- Build: `org.gradle.caching=true` and a conditional CI graph. Removed again in 1.2.0+32.
+- Reached android-latest (run 49152886877). Never reached App Store Connect: the iOS archive ran
+  out of memory in `linkReleaseFrameworkIosArm64`.
 
 ## 1.2.0+30 — 2026-12-10
 

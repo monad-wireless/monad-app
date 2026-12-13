@@ -1,0 +1,45 @@
+name: CI
+
+# Every branch except main: build both apps, run the unit tests. A pull request shows these runs
+# as its checks (the head commit is the pushed commit), so there is no pull_request trigger to run
+# the same commit twice; the repository is private, so there are no fork pull requests to cover.
+# main has release.yml instead, whose release builds are the check, so no commit is built twice.
+
+on:
+  push:
+    branches-ignore: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Android
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/gradle
+      - run: ./gradlew :composeApp:testDebugUnitTest :composeApp:assembleDebug
+      - uses: actions/upload-artifact@v5
+        with:
+          name: android-debug-apk
+          path: composeApp/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+  ios:
+    name: iOS
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/ios
+      # Unsigned Release build of app and widget: the configuration TestFlight gets.
+      - run: |
+          xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Release \
+            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO

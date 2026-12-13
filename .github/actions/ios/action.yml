@@ -1,0 +1,23 @@
+name: iOS toolchain
+description: >-
+  The Gradle toolchain (the Xcode build phase "Compile Kotlin Framework" runs Gradle), the
+  Kotlin/Native toolchain cache, and a pinned Xcode.
+
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/gradle
+    # LLVM, sysroot and libffi, about 1 GB. Without this every iOS job downloaded them again
+    # ("This is a one-time action performed only on the first run"). The Kotlin version lives in the
+    # version catalog, so the catalog is the key.
+    - uses: actions/cache@v4
+      with:
+        path: ~/.konan
+        key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
+    # Pinned, not latest-stable: a runner image update changed the resolved deployment target once
+    # and broke the widget build (CHANGELOG 1.2.0+30). Change this line on purpose.
+    - uses: maxim-lobanov/setup-xcode@v1
+      with:
+        xcode-version: '26.3'
+    - shell: bash
+      run: xcodebuild -version

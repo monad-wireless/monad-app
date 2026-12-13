@@ -2,7 +2,7 @@
 
 ![Monad: we measure noise, you are the noise](app-store/asset-library/creative/header-universal-5244x2950.png)
 
-[![Build](https://github.com/monad-wireless/monad-app/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/monad-wireless/monad-app/actions/workflows/build.yml)
+[![Release](https://github.com/monad-wireless/monad-app/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/monad-wireless/monad-app/actions/workflows/release.yml)
 ![Kotlin Multiplatform](https://img.shields.io/badge/Kotlin_Multiplatform-2.2-7F52FF?logo=kotlin&logoColor=white)
 ![Compose Multiplatform](https://img.shields.io/badge/Compose_Multiplatform-1.8-4285F4)
 ![Platforms](https://img.shields.io/badge/platforms-iOS%20%7C%20Android-lightgrey)

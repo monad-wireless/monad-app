@@ -2,11 +2,10 @@
 # requires-python = ">=3.10"
 # dependencies = ["pyjwt[crypto]==2.10.1"]
 # ///
-"""App Store Connect steps of .github/workflows/build.yml.
+"""App Store Connect steps of .github/workflows/release.yml.
 
-  gate        Writes upload=true to $GITHUB_OUTPUT when App Store Connect does not list the build
-              in gradle.properties yet. A rejected or expired build is listed, so a used build
-              number is never uploaded again.
+  gate        Fails when App Store Connect already lists the build in gradle.properties. A
+              rejected or expired build is listed, so a used build number is never uploaded again.
   distribute  Waits until the uploaded build is processed, then sets What to Test from
               app-store/what-to-test.md. Adding the build to the external group stays manual.
 
@@ -81,10 +80,9 @@ def find_build(version: str, build: str) -> dict | None:
 def gate(version: str, build: str) -> None:
     found = find_build(version, build)
     if found:
-        print(f"::notice::{version} ({build}) is already on App Store Connect "
-              f"({found['attributes']['processingState']}). Bump monad.versionCode to upload.")
-    with open(os.environ["GITHUB_OUTPUT"], "a") as out:
-        out.write(f"upload={'false' if found else 'true'}\n")
+        fail(f"{version} ({build}) is already on App Store Connect "
+             f"({found['attributes']['processingState']}). Bump monad.versionCode (skill app-version-bump).")
+    print(f"{version} ({build}) is new on App Store Connect.")
 
 
 def distribute(version: str, build: str) -> None:

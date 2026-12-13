@@ -1,0 +1,11 @@
+name: Gradle toolchain
+description: JDK 17 and Gradle with its user-home cache. Every job that runs Gradle, directly or from Xcode, starts here.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: 17
+    - uses: gradle/actions/setup-gradle@v5
