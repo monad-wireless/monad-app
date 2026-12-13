@@ -22,8 +22,9 @@ import dev.dubec.monad.core.util.ContextProvider
 /**
  * Android broadcaster: `BluetoothLeAdvertiser`, non-connectable legacy advertising.
  *
- * The commanded interval cannot be passed through — Android exposes three buckets — so the mapping
- * is explicit and the *bucket* is what the report carries. The frame is a single 128-bit service
+ * Since 1.2.0+31 the request's interval and power are not used: Android always advertises in the
+ * LOW_LATENCY bucket at TX_POWER_HIGH (see [start]). The report carries the bucket and power the
+ * platform confirmed in `onStartSuccess`. The frame is a single 128-bit service
  * UUID (18 bytes of AD), which fits the 31-byte legacy budget with the flags; device name and TX
  * power AD are excluded to keep it that way.
  */
@@ -55,11 +56,14 @@ actual class IdentityBroadcaster {
             return Result.failure(IllegalArgumentException("malformed service UUID: ${request.serviceUuid}"))
         }
 
-        val (mode, bucket) = intervalBucket(request.intervalMs)
-        val txPower = txPowerLevel(request.txPower)
+        // 2026-12-13: always the fastest bucket at the highest power, whatever was requested. On
+        // the 11 Dec Open Day the nodes heard Android frames at a median 0.53 Hz against 14.4 Hz for
+        // iPhone, with RSSI only ~3 dB lower: the loss was in how often a frame arrived. The request
+        // ("balanced", "medium") stays in the report as requested_interval_ms; the report's
+        // accepted values are what went on air.
         val settings = AdvertiseSettings.Builder()
-            .setAdvertiseMode(mode)
-            .setTxPowerLevel(txPower)
+            .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
+            .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_HIGH)
             .setConnectable(false)
             .setTimeout(0)
             .build()
@@ -69,10 +73,10 @@ actual class IdentityBroadcaster {
             .setIncludeTxPowerLevel(false)
             .build()
 
-        val started = CompletableDeferred<Result<Unit>>()
+        val started = CompletableDeferred<Result<AdvertiseSettings?>>()
         val advertiseCallback = object : AdvertiseCallback() {
             override fun onStartSuccess(settingsInEffect: AdvertiseSettings?) {
-                started.complete(Result.success(Unit))
+                started.complete(Result.success(settingsInEffect))
             }
 
             override fun onStartFailure(errorCode: Int) {
@@ -89,17 +93,23 @@ actual class IdentityBroadcaster {
             ?: Result.failure(IllegalStateException("advertiser gave no answer within ${START_TIMEOUT_MILLIS} ms"))
 
         return outcome.fold(
-            onSuccess = {
+            onSuccess = { inEffect ->
                 _isBroadcasting.value = true
-                Napier.i("[lab] android broadcast on air: ${request.serviceUuid} ($bucket)")
+                // The platform's own answer when it gives one; the forced values otherwise.
+                val bucket = modeLabel(inEffect?.mode ?: AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
+                val power = powerLabel(inEffect?.txPowerLevel ?: AdvertiseSettings.ADVERTISE_TX_POWER_HIGH)
+                Napier.i("[lab] android broadcast on air: ${request.serviceUuid} ($bucket, $power)")
                 Result.success(
                     BroadcastReport(
                         serviceUuid = request.serviceUuid,
                         requestedIntervalMs = request.intervalMs,
                         acceptedInterval = bucket,
-                        txPower = request.txPower,
+                        txPower = power,
                         foregroundOnly = false,
-                        notes = listOf("legacy ADV_NONCONN_IND, 128-bit service UUID"),
+                        notes = listOf(
+                            "legacy ADV_NONCONN_IND, 128-bit service UUID",
+                            "requested tx_power ${request.txPower}; android forces low_latency + high since 1.2.0+31",
+                        ),
                     )
                 )
             },
@@ -146,17 +156,19 @@ actual class IdentityBroadcaster {
             permission,
         ) == PackageManager.PERMISSION_GRANTED
 
-    private fun intervalBucket(intervalMs: Int): Pair<Int, String> = when {
-        intervalMs <= 150 -> AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY to "low_latency (~100 ms)"
-        intervalMs <= 600 -> AdvertiseSettings.ADVERTISE_MODE_BALANCED to "balanced (~250 ms)"
-        else -> AdvertiseSettings.ADVERTISE_MODE_LOW_POWER to "low_power (~1000 ms)"
+    private fun modeLabel(mode: Int): String = when (mode) {
+        AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY -> "low_latency (~100 ms)"
+        AdvertiseSettings.ADVERTISE_MODE_BALANCED -> "balanced (~250 ms)"
+        AdvertiseSettings.ADVERTISE_MODE_LOW_POWER -> "low_power (~1000 ms)"
+        else -> "mode $mode"
     }
 
-    private fun txPowerLevel(txPower: String): Int = when (txPower.lowercase()) {
-        "ultra_low" -> AdvertiseSettings.ADVERTISE_TX_POWER_ULTRA_LOW
-        "low" -> AdvertiseSettings.ADVERTISE_TX_POWER_LOW
-        "high" -> AdvertiseSettings.ADVERTISE_TX_POWER_HIGH
-        else -> AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM
+    private fun powerLabel(level: Int): String = when (level) {
+        AdvertiseSettings.ADVERTISE_TX_POWER_ULTRA_LOW -> "ultra_low"
+        AdvertiseSettings.ADVERTISE_TX_POWER_LOW -> "low"
+        AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM -> "medium"
+        AdvertiseSettings.ADVERTISE_TX_POWER_HIGH -> "high"
+        else -> "level $level"
     }
 
     private fun describeFailure(errorCode: Int): String = when (errorCode) {

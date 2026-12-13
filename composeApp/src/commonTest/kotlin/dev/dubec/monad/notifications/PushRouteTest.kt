@@ -43,6 +43,17 @@ class PushRouteTest {
     }
 
     @Test
+    fun anAdminAlertOpensApprovals() {
+        assertEquals(
+            PushRoute.Approvals(notificationId = "n-1"),
+            PushRoute.from(mapOf("type" to "admin_alert", "notification_id" to "n-1")),
+        )
+        // Since 2026-12-13 every push names its type; a general one still goes nowhere by itself.
+        assertNull(PushRoute.from(mapOf("type" to "general", "notification_id" to "n-2")))
+        assertEquals(PushRoute.Quest("q-1"), PushRoute.from(mapOf("type" to "quest_callout", "quest_id" to "q-1")))
+    }
+
+    @Test
     fun aPlainMessageGoesNowhere() {
         assertNull(PushRoute.from(emptyMap()))
         assertNull(PushRoute.from(mapOf("google.sent_time" to 1L, "gcm.message_id" to "x")))

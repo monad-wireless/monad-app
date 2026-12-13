@@ -34,6 +34,7 @@ import dev.dubec.monad.core.navigation.NavigationManager
 import dev.dubec.monad.core.navigation.NavigationManagerImpl
 import dev.dubec.monad.core.util.Logger
 import dev.dubec.monad.lab.data.LabTelemetryShipper
+import dev.dubec.monad.admin.presentation.ApprovalsScreen
 import dev.dubec.monad.notifications.data.NotificationInbox
 import dev.dubec.monad.notifications.domain.PendingPushRoute
 import dev.dubec.monad.notifications.domain.PushRoute
@@ -217,6 +218,8 @@ fun App() {
                         when (route) {
                             is PushRoute.Quest -> navigator.push(QuestDetailScreen(route.questId))
                             is PushRoute.Link -> navigator.open(route.link)
+                            // Operators only; the screen itself refuses a participant (403).
+                            is PushRoute.Approvals -> navigator.push(ApprovalsScreen())
                         }
                     }
                 }

@@ -7,6 +7,7 @@ import dev.dubec.monad.notifications.domain.InboxItem
 import dev.dubec.monad.notifications.domain.NotificationType
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.datetime.Instant
@@ -126,5 +127,13 @@ class InboxGroupingTest {
         assertEquals(NotificationType.GENERAL, NotificationType.fromWire("general"))
         // The empty wire value of UNKNOWN itself must not match "general" by accident.
         assertEquals(NotificationType.UNKNOWN, NotificationType.fromWire(""))
+    }
+
+    @Test
+    fun onlyAnAdminAlertOpensApprovals() {
+        assertEquals(NotificationType.ADMIN_ALERT, NotificationType.fromWire("admin_alert"))
+        assertTrue(item("a", "2026-12-13T08:00:00Z", type = NotificationType.ADMIN_ALERT).opensApprovals)
+        assertFalse(item("b", "2026-12-13T08:00:00Z", type = NotificationType.GENERAL).opensApprovals)
+        assertNull(item("c", "2026-12-13T08:00:00Z", type = NotificationType.ADMIN_ALERT, questId = "q1").opensQuestId)
     }
 }

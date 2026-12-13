@@ -7,6 +7,8 @@ import dev.dubec.monad.notifications.domain.InboxSection
 sealed interface InboxDestination {
     data class Quest(val questId: String) : InboxDestination
     data class Link(val link: DeepLink) : InboxDestination
+    /** An admin alert (operators only, 2026-12-13). */
+    data object Approvals : InboxDestination
 }
 
 data class NotificationsState(

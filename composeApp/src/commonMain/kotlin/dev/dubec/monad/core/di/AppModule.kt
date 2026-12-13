@@ -78,6 +78,8 @@ import dev.dubec.monad.notifications.data.NotificationRepository
 import dev.dubec.monad.notifications.data.NotificationsSessionObserver
 import dev.dubec.monad.notifications.data.PushCredentialsAdapter
 import dev.dubec.monad.notifications.data.api.NotificationsService
+import dev.dubec.monad.admin.data.AdminPeopleService
+import dev.dubec.monad.admin.presentation.ApprovalsScreenModel
 import dev.dubec.monad.notifications.domain.NotificationPermission
 import dev.dubec.monad.notifications.domain.PushCredentials
 import dev.dubec.monad.notifications.domain.PushTokenGateway
@@ -121,6 +123,7 @@ val appModule = module {
     single { DeviceService(get()) }  // IP-128 — public device read behind a scanned label
     single { StorageService(get()) }
     single { NotificationsService(get()) }  // IP-157 — inbox, push token, preferences
+    single { AdminPeopleService(get()) }  // 2026-12-13 — operator approvals
 
     // Repositories
     single { UserRepository(get()) }
@@ -290,7 +293,8 @@ val appModule = module {
     // IP-157 — the permission moment: the pre-prompt card after the first completed quest.
     factory { QuestCompletedScreenModel(get(), get()) }
     factory { NotificationsScreenModel(get()) }
-    factory { NotificationSettingsScreenModel(get(), get()) }
+    factory { NotificationSettingsScreenModel(get(), get(), get()) }
+    factory { ApprovalsScreenModel(get(), get(), get()) }
     factory { MyAccountScreenModel(get(), get()) }
     factory { ProfileScreenModel(get(), get()) }
     factory { LabConsoleScreenModel(get(), get(), get(), get(), get(), get(), get(), get()) }

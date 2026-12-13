@@ -88,6 +88,17 @@ class NotificationSettingsScreen : Screen {
                         enabled = !state.isLoading && !state.isSaving,
                         onChange = { screenModel.onEvent(NotificationSettingsEvent.SetCallouts(it)) },
                     )
+                    if (state.isOperator) {
+                        Divider()
+                        ToggleRow(
+                            title = "Approval alerts",
+                            description = "Operators only. A push when an account waits for " +
+                                "approval or someone signs up on the join page.",
+                            checked = state.notifyAdminAlerts,
+                            enabled = !state.isLoading && !state.isSaving,
+                            onChange = { screenModel.onEvent(NotificationSettingsEvent.SetAdminAlerts(it)) },
+                        )
+                    }
                 }
 
                 if (state.isOffline) {

@@ -2,10 +2,12 @@ package dev.dubec.monad.notifications.domain
 
 import kotlinx.datetime.Instant
 
-/** The two notification types IP-157 defines, plus the row an older build cannot name. */
+/** The notification types the server sends, plus the row an older build cannot name. */
 enum class NotificationType(val wire: String) {
     GENERAL("general"),
     QUEST_CALLOUT("quest_callout"),
+    /** 2026-12-13, operators only: an account or signup waits for approval. Opens Approvals. */
+    ADMIN_ALERT("admin_alert"),
     /** A type this build does not know. Shown as a plain message, never dropped. */
     UNKNOWN("");
 
@@ -37,4 +39,7 @@ data class InboxItem(
 
     /** A callout that names a quest opens that quest; a callout without one is a message. */
     val opensQuestId: String? get() = questId.takeIf { type == NotificationType.QUEST_CALLOUT && !it.isNullOrBlank() }
+
+    /** An admin alert opens the Approvals screen. */
+    val opensApprovals: Boolean get() = type == NotificationType.ADMIN_ALERT
 }

@@ -34,9 +34,15 @@ data class PushTokenRequestDto(
     @SerialName("handset_id") val handsetId: String? = null,
 )
 
-/** Body and response of `GET` / `PUT /api/me/notification-preferences`. */
+/**
+ * Body and response of `GET` / `PUT /api/me/notification-preferences`.
+ *
+ * [notifyAdminAlerts] (2026-12-13) matters for operators only. The server treats it as optional
+ * on PUT, and a server before that date does not send it, hence the default.
+ */
 @Serializable
 data class NotificationPreferencesDto(
     @SerialName("notify_general") val notifyGeneral: Boolean,
     @SerialName("notify_callouts") val notifyCallouts: Boolean,
+    @SerialName("notify_admin_alerts") val notifyAdminAlerts: Boolean = true,
 )

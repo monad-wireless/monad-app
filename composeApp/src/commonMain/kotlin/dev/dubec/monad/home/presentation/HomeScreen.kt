@@ -57,6 +57,8 @@ import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import dev.dubec.monad.admin.presentation.ApprovalsScreen
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -146,11 +148,38 @@ class HomeScreen : Screen {
             // and for months it told every student "Not recording" about a session they were never
             // going to run.
             if (state.isOperator) {
+                ApprovalsEntry(onOpen = { navigator.push(ApprovalsScreen()) })
                 InstrumentCard(
                     state = state,
                     onOpenStatus = { navigator.push(SessionStatusScreen()) },
                 )
             }
+        }
+    }
+
+    /** Operator only (2026-12-13): accounts waiting for approval. The server refuses everyone else. */
+    @Composable
+    private fun ApprovalsEntry(onOpen: () -> Unit) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color(0xFFF1F5F9))
+                .clickable(onClick = onOpen)
+                .padding(horizontal = 18.dp, vertical = 16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Approvals", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Ink)
+                Text("Accounts waiting for approval", fontSize = 13.sp, color = Muted)
+            }
+            Icon(
+                imageVector = Icons.Filled.ExpandMore,
+                contentDescription = "Open approvals",
+                tint = Muted,
+                modifier = Modifier.rotate(-90f),
+            )
         }
     }
 

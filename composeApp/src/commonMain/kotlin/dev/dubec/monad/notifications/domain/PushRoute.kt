@@ -22,14 +22,19 @@ sealed interface PushRoute {
     /** A `general` message whose `deep_link` is one of the two printed grammars (`/d/`, `/m/`). */
     data class Link(val link: DeepLink, override val notificationId: String? = null) : PushRoute
 
+    /** An `admin_alert` (2026-12-13): open the operator's Approvals screen. */
+    data class Approvals(override val notificationId: String? = null) : PushRoute
+
     companion object {
         const val KEY_QUEST_ID = "quest_id"
         const val KEY_DEEP_LINK = "deep_link"
         const val KEY_NOTIFICATION_ID = "notification_id"
+        const val KEY_TYPE = "type"
 
         /** Null when the payload names nowhere to go, which is the normal case for a plain message. */
         fun from(data: Map<String, Any?>): PushRoute? {
             val notificationId = data[KEY_NOTIFICATION_ID]?.toString()?.ifBlank { null }
+            if (data[KEY_TYPE]?.toString() == NotificationType.ADMIN_ALERT.wire) return Approvals(notificationId)
             val questId = data[KEY_QUEST_ID]?.toString()?.ifBlank { null }
             if (questId != null) return Quest(questId, notificationId)
             val link = DeepLinkParser.parse(data[KEY_DEEP_LINK]?.toString()) ?: return null

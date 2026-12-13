@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cafe.adriel.voyager.core.screen.Screen
+import dev.dubec.monad.admin.presentation.ApprovalsScreen
 import cafe.adriel.voyager.koin.koinScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
@@ -74,6 +75,7 @@ class NotificationsScreen : Screen {
             when (val destination = state.destination) {
                 null -> Unit
                 is InboxDestination.Quest -> navigator.push(QuestDetailScreen(destination.questId))
+                InboxDestination.Approvals -> navigator.push(ApprovalsScreen())
                 is InboxDestination.Link -> when (val link = destination.link) {
                     is DeepLink.Device -> navigator.push(DeviceScreen(slug = link.slug, questId = link.questId))
                     is DeepLink.Marker -> navigator.push(MarkerScreen(code = link.code, scannedValue = link.scannedValue))

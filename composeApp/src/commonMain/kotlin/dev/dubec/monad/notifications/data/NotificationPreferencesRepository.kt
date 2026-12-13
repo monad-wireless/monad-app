@@ -7,22 +7,27 @@ import dev.dubec.monad.notifications.data.api.NotificationsService
 import dev.dubec.monad.notifications.data.dto.NotificationPreferencesDto
 
 /**
- * The two consent toggles, owned by the backend and mirrored locally (IP-157).
+ * The consent toggles, owned by the backend and mirrored locally (IP-157).
  *
  * The server is the record: it is what gates a push, and a toggle the phone believes but the
  * server does not would let a callout through to somebody who turned them off. The local copy is
  * for display when there is no route out, and it is written only after the server accepted.
  *
  * Defaults follow the proposal: `general` on, `quest_callout` off until the participant opts in.
+ * `admin_alert` (2026-12-13, operators only) is on by default.
  */
 class NotificationPreferencesRepository(
     private val service: NotificationsService,
     private val settings: SettingsRepository,
     private val users: UserRepository,
 ) {
-    data class Preferences(val notifyGeneral: Boolean, val notifyCallouts: Boolean) {
+    data class Preferences(
+        val notifyGeneral: Boolean,
+        val notifyCallouts: Boolean,
+        val notifyAdminAlerts: Boolean = true,
+    ) {
         companion object {
-            val DEFAULT = Preferences(notifyGeneral = true, notifyCallouts = false)
+            val DEFAULT = Preferences(notifyGeneral = true, notifyCallouts = false, notifyAdminAlerts = true)
         }
     }
 
@@ -30,6 +35,7 @@ class NotificationPreferencesRepository(
     suspend fun cached(): Preferences = Preferences(
         notifyGeneral = settings.getSetting(KEY_GENERAL)?.toBooleanStrictOrNull() ?: Preferences.DEFAULT.notifyGeneral,
         notifyCallouts = settings.getSetting(KEY_CALLOUTS)?.toBooleanStrictOrNull() ?: Preferences.DEFAULT.notifyCallouts,
+        notifyAdminAlerts = settings.getSetting(KEY_ADMIN_ALERTS)?.toBooleanStrictOrNull() ?: Preferences.DEFAULT.notifyAdminAlerts,
     )
 
     /** Server copy, cached on success; the cached copy on any failure. */
@@ -51,6 +57,7 @@ class NotificationPreferencesRepository(
                 NotificationPreferencesDto(
                     notifyGeneral = preferences.notifyGeneral,
                     notifyCallouts = preferences.notifyCallouts,
+                    notifyAdminAlerts = preferences.notifyAdminAlerts,
                 ),
             ).toPreferences()
         }
@@ -62,18 +69,21 @@ class NotificationPreferencesRepository(
     suspend fun clear() {
         settings.deleteSetting(KEY_GENERAL)
         settings.deleteSetting(KEY_CALLOUTS)
+        settings.deleteSetting(KEY_ADMIN_ALERTS)
     }
 
     private suspend fun store(preferences: Preferences) {
         settings.setSetting(KEY_GENERAL, preferences.notifyGeneral.toString())
         settings.setSetting(KEY_CALLOUTS, preferences.notifyCallouts.toString())
+        settings.setSetting(KEY_ADMIN_ALERTS, preferences.notifyAdminAlerts.toString())
     }
 
     private fun NotificationPreferencesDto.toPreferences() =
-        Preferences(notifyGeneral = notifyGeneral, notifyCallouts = notifyCallouts)
+        Preferences(notifyGeneral = notifyGeneral, notifyCallouts = notifyCallouts, notifyAdminAlerts = notifyAdminAlerts)
 
     companion object {
         const val KEY_GENERAL = "notify_general"
         const val KEY_CALLOUTS = "notify_callouts"
+        const val KEY_ADMIN_ALERTS = "notify_admin_alerts"
     }
 }

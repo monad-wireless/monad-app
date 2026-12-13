@@ -46,7 +46,8 @@ class NotificationsScreenModel(
             is NotificationsEvent.Open -> screenModelScope.launch {
                 val item = inbox.items.value.firstOrNull { it.id == event.id } ?: return@launch
                 inbox.markRead(item.id)
-                val destination = item.opensQuestId?.let { InboxDestination.Quest(it) }
+                val destination = if (item.opensApprovals) InboxDestination.Approvals
+                else item.opensQuestId?.let { InboxDestination.Quest(it) }
                     ?: DeepLinkParser.parse(item.deepLink)?.let { InboxDestination.Link(it) }
                 if (destination != null) {
                     mutableState.value = mutableState.value.copy(destination = destination)

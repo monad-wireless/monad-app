@@ -34,6 +34,21 @@ sidecars on S3 and the upload times in App Store Connect:
 
 From 1.2.0+18 on, the two numbers must be equal.
 
+## 1.2.0+31 — 2026-12-13
+
+- Android identity frame: the broadcaster now always advertises with `ADVERTISE_MODE_LOW_LATENCY`
+  (about 100 ms) and `ADVERTISE_TX_POWER_HIGH`, whatever the bundle or the quest requests. On the
+  11 Dec Open Day the nodes heard Android frames at a median 0.53 Hz against 14.4 Hz for iPhone,
+  with RSSI only about 3 dB lower, so the loss was in the frame rate. The sidecar's
+  `advertise_interval` and `advertise_tx_power` now name what went on air, not what was requested.
+  Changed, not measured: the check is one Android phone next to a node.
+- Approvals (operators only): a screen that lists accounts waiting for approval
+  (`GET /api/admin/people/pending`) with Approve and Switch off (`POST /api/admin/people/{id}/access`).
+  Home shows an Approvals entry to operators. A tapped `admin_alert` push opens it.
+- Operators are asked for the notification permission when they open Approvals, because the old
+  prompt came only after a first completed quest and an operator may never complete one.
+- Settings: operators get a third toggle, "Approval alerts" (`notify_admin_alerts`, default on).
+
 ## 1.2.0+30 — 2026-12-10
 
 - iOS: the minimum iOS version is fixed at 17.0 for the app and the widget. It was
