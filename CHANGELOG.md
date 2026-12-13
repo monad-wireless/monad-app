@@ -48,6 +48,9 @@ From 1.2.0+18 on, the two numbers must be equal.
 - Operators are asked for the notification permission when they open Approvals, because the old
   prompt came only after a first completed quest and an operator may never complete one.
 - Settings: operators get a third toggle, "Approval alerts" (`notify_admin_alerts`, default on).
+- Build: `org.gradle.caching=true`. CI (`build.yml`) runs the App Store gate first and builds iOS once
+  per push (the archive on a release push, the check otherwise), and caches `~/.konan` and the
+  Gradle build cache across the iOS jobs. No change to the app binary.
 
 ## 1.2.0+30 — 2026-12-10
 

@@ -2,8 +2,17 @@ name: Build
 
 # Every event:   android-check, ios-check (unsigned Xcode build of app + widget).
 # Push to main:  android-check -> android-release (APK to the android-latest link)
-#                ios-check -> ios-gate -> ios-release (TestFlight, only for a build number App Store
-#                Connect does not have yet; adding it to the external group stays manual).
+#                ios-gate first (10 s on Linux): is this build number new on App Store Connect?
+#                  yes -> ios-release only (TestFlight; adding it to the external group stays manual)
+#                  no  -> ios-check only
+#                The archive builds everything the check builds, so a release push no longer pays two
+#                ~34 min macOS builds of the same Release framework (run 48536568506: 31.8 + 29.6 min
+#                of Kotlin/Native).
+# iOS caches:    ~/.konan (the Kotlin/Native toolchain, ~1 GB, downloaded on every run before) keyed by
+#                the version catalog; the Gradle build cache (org.gradle.caching in gradle.properties)
+#                shared by both iOS jobs, keyed by commit and restored from the newest earlier one.
+#                Kotlin/Native compile and link are @CacheableTask (KGP 2.2.0); BuildIdentity.kt is
+#                a task input, so a cache hit can never carry another commit's build_id.
 # Runbooks: ANDROID-BETA.md, TESTFLIGHT-BETA.md.
 
 on:
@@ -35,6 +44,11 @@ jobs:
 
   ios-check:
     name: iOS check
+    # After the gate, so a release push runs the archive instead of this build. On every other event
+    # the gate is skipped, its output is empty, and this job runs. If the gate itself fails, the
+    # check still runs: the code is still worth checking, and the run is red because of the gate.
+    needs: ios-gate
+    if: ${{ !cancelled() && needs.ios-gate.outputs.upload != 'true' }}
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v5
@@ -42,6 +56,21 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v5
+        with:
+          # The build cache travels in its own entry below, shared with ios-release.
+          gradle-home-cache-excludes: caches/build-cache-1
+      # After setup-gradle, so its post step (which prunes the build cache) runs after this save.
+      - name: Cache Kotlin/Native toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
+      - name: Cache Gradle build cache (shared by the iOS jobs)
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: ios-build-cache-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}
+          restore-keys: ios-build-cache-${{ runner.os }}-${{ runner.arch }}-
       - uses: maxim-lobanov/setup-xcode@v1
         with: { xcode-version: latest-stable }
       - run: |
@@ -102,7 +131,6 @@ jobs:
 
   ios-gate:
     name: iOS gate
-    needs: ios-check
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-26.04
     environment: ios-beta
@@ -123,6 +151,8 @@ jobs:
 
   ios-release:
     name: iOS release
+    # The archive is the check for a release push: it builds the same Release framework, app and
+    # widget, and fails the run the same way.
     needs: ios-gate
     if: needs.ios-gate.outputs.upload == 'true'
     runs-on: macos-15
@@ -137,6 +167,19 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-home-cache-excludes: caches/build-cache-1
+      - name: Cache Kotlin/Native toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
+      - name: Cache Gradle build cache (shared by the iOS jobs)
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: ios-build-cache-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}
+          restore-keys: ios-build-cache-${{ runner.os }}-${{ runner.arch }}-
       - uses: maxim-lobanov/setup-xcode@v1
         with: { xcode-version: latest-stable }
 
