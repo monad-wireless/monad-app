@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import dev.dubec.monad.auth.data.repository.UserRepository
 import dev.dubec.monad.core.util.currentTimeMillis
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 import dev.dubec.monad.notifications.data.api.NotificationsService
 import dev.dubec.monad.notifications.data.dto.NotificationDto
 import dev.dubec.monad.notifications.domain.InboxGrouping

@@ -28,7 +28,7 @@ class GroundTruthRepository(
     private val queries = database.groundTruthEventQueries
 
     /** Buffer one scan. Idempotent on [GroundTruthEvent.scanNonce]. */
-    override suspend fun record(event: GroundTruthEvent) = withContext(Dispatchers.IO) {
+    override suspend fun record(event: GroundTruthEvent): Unit = withContext(Dispatchers.IO) {
         queries.insertEvent(
             labSessionId = event.labSessionId,
             recordingSessionId = event.recordingSessionId,

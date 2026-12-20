@@ -24,7 +24,7 @@ import kotlin.test.fail
 /**
  * The IP-162 conformance fixtures, byte for byte.
  *
- * `src/androidUnitTest/resources/ip162/` is a verbatim copy of
+ * `src/androidHostTest/resources/ip162/` is a verbatim copy of
  * `monad-knowledge/monad_knowledge/lab/contracts/fixtures/`. The Python package is the reference
  * reader; this app must reproduce its canonical bytes, its digests, its legacy classification and
  * every expected projection. A fixture that changes there fails here until the copy is refreshed,
@@ -206,6 +206,6 @@ class Ip162FixtureConformanceTest {
 
     private companion object {
         /** Android unit tests run with the module directory as the working directory. */
-        const val ROOT = "src/androidUnitTest/resources/ip162"
+        const val ROOT = "src/androidHostTest/resources/ip162"
     }
 }

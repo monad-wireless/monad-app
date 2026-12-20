@@ -1,6 +1,6 @@
 package dev.dubec.monad.notifications.domain
 
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 
 /** The notification types the server sends, plus the row an older build cannot name. */
 enum class NotificationType(val wire: String) {

@@ -34,6 +34,37 @@ sidecars on S3 and the upload times in App Store Connect:
 
 From 1.2.0+18 on, the two numbers must be equal.
 
+## 1.2.0+33 — 2026-12-20
+
+- Build: Compose Multiplatform 1.8.2 → 1.13.0, AGP 8.10.1 → 9.5.3, Kotlin 2.2.0 → 2.4.21.
+  1.13.0 contains the iOS paired login autofill (compose-multiplatform-core #3335) but not the
+  fix that makes "Save Password" work (#3655, on `release/1.13` for 1.13.1). The iOS autofill
+  behaviour of this build is not verified.
+- Build: two Gradle modules (AGP 9 does not allow an application plugin in a KMP module).
+  `androidApp` holds MainActivity, MonadApplication, the manifest, launcher resources, signing,
+  the Firebase plugins and `pushDebugApk`. `composeApp` is a KMP library
+  (`com.android.kotlin.multiplatform.library`, namespace `dev.dubec.monad.shared`) and still
+  builds the iOS framework. Kotlin packages and the application id do not change.
+- Build: Gradle 9.6.0, compileSdk 37.1, targetSdk unchanged (36). `iosX64` removed (CMP 1.11+
+  publishes no Intel-simulator artifacts). `compose.*` accessors replaced by catalog entries.
+  navigation 2.10.0, lifecycle 2.11.0, Voyager 2.2.21-1.10.3, Koin 4.2.2, SQLDelight 2.4.1,
+  kotlinx-datetime 0.7.1, Coil 3.6.3 (3.7 is built with Kotlin 2.5, whose klibs 2.4 cannot read).
+- Build: `androidUnitTest` is now `androidHostTest`. Tasks: `:composeApp:testAndroidHostTest`,
+  `:androidApp:assembleDebug|Release`, `:androidApp:pushDebugApk`. APK path
+  `androidApp/build/outputs/apk/...`, Firebase config `androidApp/google-services.json`.
+- Build: Firebase BoM 33.2.0 declared for the library, because gitlive 2.1.0 declares it only in
+  its debug/release runtime variants, which the single-variant library does not resolve.
+- `isDebug()` on Android reads the installed app's `FLAG_DEBUGGABLE` (a KMP library has no
+  BuildConfig); MonadApplication initialises ContextProvider first. `-Pmonad.apiBase` now
+  generates `AndroidBuildOverrides.kt`.
+- SQLDelight 2.4: write statements return `QueryResult<Long>`, so ten expression-bodied
+  overrides now declare `: Unit`. kotlinx-datetime 0.7: `kotlin.time.Instant`, `LocalDate.day`,
+  `month.number`.
+- Known risk, open: qr-kit 3.1.3 depends on cmp-image-pick-n-crop 1.1.2, built on CMP 1.8.2. Its
+  `ChooseImageOptionBottomSheet` calls a material3 `ModalBottomSheet` signature that 1.13 removed
+  (iOS: partial-linkage stub; Android: method absent from the APK). Not yet shown whether a QR
+  screen reaches that call. Open a QR screen on both platforms before any release.
+
 ## 1.2.0+32 — 2026-12-13
 
 - Same app code as 1.2.0+31. A new number because +31 is already on android-latest.

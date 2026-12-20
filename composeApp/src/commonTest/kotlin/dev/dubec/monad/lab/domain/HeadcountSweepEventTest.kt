@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
  * The names are what the backend and the analysis join on, so a rename is a silent corpus split
  * rather than a compile error; asserting the literal strings is what turns that back into a
  * failing test. The replay cases mirror the shared fixtures' expected projections; the complete
- * fixture set runs against the copied bytes in `androidUnitTest`.
+ * fixture set runs against the copied bytes in `androidHostTest`.
  */
 class HeadcountSweepEventTest {
 

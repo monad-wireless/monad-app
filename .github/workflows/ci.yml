@@ -25,11 +25,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/gradle
-      - run: ./gradlew :composeApp:testDebugUnitTest :composeApp:assembleDebug
+      - run: ./gradlew :composeApp:testAndroidHostTest :androidApp:assembleDebug
       - uses: actions/upload-artifact@v5
         with:
           name: android-debug-apk
-          path: composeApp/build/outputs/apk/debug/*.apk
+          path: androidApp/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
   ios:

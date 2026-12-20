@@ -97,7 +97,9 @@ class ParticipantDirectoryAdapter(
         )
     }
 
-    override suspend fun clearActiveQuest(userId: Long) = users.clearActiveQuestId(userId)
+    override suspend fun clearActiveQuest(userId: Long) {
+        users.clearActiveQuestId(userId)
+    }
 }
 
 /** Domain completion → the backend's `QuestCompleteRequestDto`. */
@@ -167,7 +169,9 @@ class QuestStepJournalAdapter(
             )
         }
 
-    override suspend fun clear(enrollmentId: String) = steps.deleteByEnrollmentId(enrollmentId)
+    override suspend fun clear(enrollmentId: String) {
+        steps.deleteByEnrollmentId(enrollmentId)
+    }
 }
 
 /**

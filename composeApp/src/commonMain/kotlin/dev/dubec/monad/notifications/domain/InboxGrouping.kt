@@ -2,6 +2,7 @@ package dev.dubec.monad.notifications.domain
 
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 
 /** One day's worth of inbox rows under one header. */
@@ -38,7 +39,7 @@ object InboxGrouping {
         // `dayOfMonth` / `monthNumber` rather than the 0.7 names: the iOS target resolves the
         // pinned kotlinx-datetime 0.6.1 while Android pulls a 0.7 line transitively, and these two
         // are the spellings both accept.
-        else -> "${day.dayOfMonth} ${MONTHS[day.monthNumber - 1]} ${day.year}"
+        else -> "${day.day} ${MONTHS[day.month.number - 1]} ${day.year}"
     }
 
     private fun LocalDate.minusOneDay(): LocalDate = LocalDate.fromEpochDays(toEpochDays() - 1)

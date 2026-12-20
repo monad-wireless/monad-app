@@ -3,7 +3,7 @@ package dev.dubec.monad.notifications.data
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 import dev.dubec.monad.Database
 import dev.dubec.monad.NotificationRecord
 import dev.dubec.monad.notifications.domain.InboxItem

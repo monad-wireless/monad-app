@@ -28,4 +28,8 @@ dependencyResolutionManagement {
     }
 }
 
+// AGP 9 layout: `androidApp` is the Android application (entry points, manifest, resources,
+// signing, Firebase). `composeApp` is the shared Kotlin Multiplatform library; it also builds the
+// iOS framework the Xcode project links.
+include(":androidApp")
 include(":composeApp")

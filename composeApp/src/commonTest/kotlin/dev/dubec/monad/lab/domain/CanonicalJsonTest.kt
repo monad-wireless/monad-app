@@ -7,7 +7,7 @@ import kotlin.test.assertFailsWith
 
 /**
  * The canonicalisation vectors from `monad-knowledge/monad_knowledge/lab/contracts/fixtures/canonical/vectors.json`,
- * inlined. The full fixture set runs in `androidUnitTest`; these are the ones a pure test can carry.
+ * inlined. The full fixture set runs in `androidHostTest`; these are the ones a pure test can carry.
  */
 class CanonicalJsonTest {
 

@@ -1,7 +1,8 @@
 package dev.dubec.monad.lab.domain
 
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 import dev.dubec.monad.core.domain.marker.MarkerCode
 
@@ -104,8 +105,8 @@ object CheckInSessionId {
     fun forDay(site: String, wallMillis: Long, zone: TimeZone = TimeZone.currentSystemDefault()): String {
         if (site.isBlank()) return ""
         val date = Instant.fromEpochMilliseconds(wallMillis).toLocalDateTime(zone).date
-        val month = date.monthNumber.toString().padStart(2, '0')
-        val day = date.dayOfMonth.toString().padStart(2, '0')
+        val month = date.month.number.toString().padStart(2, '0')
+        val day = date.day.toString().padStart(2, '0')
         return "$site-${date.year}-$month-$day"
     }
 }

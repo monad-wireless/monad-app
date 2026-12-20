@@ -1,7 +1,7 @@
 package dev.dubec.monad.quests.domain
 
 import io.github.aakira.napier.Napier
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 import dev.dubec.monad.core.util.currentTimeMillis
 import dev.dubec.monad.lab.domain.HandsetIdentity
 import dev.dubec.monad.lab.domain.LabConfig

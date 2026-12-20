@@ -97,16 +97,23 @@ SQLite on the device, then TSV streams plus a `metadata.json` sidecar, uploaded 
 ## Build
 
 Requirements: JDK 17 (the CI version), Android Studio with the Kotlin Multiplatform plugin, and
-Xcode on macOS for iOS (CI builds on `macos-15`). Android `minSdk` is 29.
+Xcode on macOS for iOS (CI builds on `macos-15`). Android `minSdk` is 29, `compileSdk` is 37.1.
+
+Two Gradle modules (the AGP 9 layout):
+
+| Module | Plugins | Holds |
+|---|---|---|
+| `composeApp` | Kotlin Multiplatform, `com.android.kotlin.multiplatform.library` | all shared code, every `actual`, the database, the iOS framework |
+| `androidApp` | `com.android.application` | `MainActivity`, `MonadApplication`, the manifest, launcher resources, signing, Firebase plugins, `pushDebugApk` |
 
 ```bash
-./gradlew :composeApp:assembleDebug                    # Android
+./gradlew :androidApp:assembleDebug                    # Android
 ./gradlew :composeApp:compileKotlinIosSimulatorArm64   # iOS (Kotlin side)
-./gradlew :composeApp:testDebugUnitTest                # unit and structural tests
+./gradlew :composeApp:testAndroidHostTest              # unit and structural tests
 open iosApp/iosApp.xcodeproj                           # iOS app, dependencies through SPM
 ```
 
-Firebase is optional. It is off unless `composeApp/google-services.json` is present, so a fresh
+Firebase is optional. It is off unless `androidApp/google-services.json` is present, so a fresh
 clone builds without it.
 
 `:composeApp:iosSimulatorArm64Test` cannot link from Gradle, because the test binary needs

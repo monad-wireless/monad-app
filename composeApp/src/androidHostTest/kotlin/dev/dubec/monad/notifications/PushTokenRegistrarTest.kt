@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
 /**
  * The token lifecycle (IP-157): PUT on login, DELETE on logout, never a thrown exception.
  *
- * Under `androidUnitTest` because the registrar is suspend code and `commonTest` is pure by house
+ * Under `androidHostTest` because the registrar is suspend code and `commonTest` is pure by house
  * rule. Fakes, not a network: the rules are about ordering and what is sent, not about HTTP.
  */
 class PushTokenRegistrarTest {

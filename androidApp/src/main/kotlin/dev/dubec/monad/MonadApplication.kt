@@ -7,10 +7,14 @@ import android.content.Context
 import android.os.Build
 import com.mmk.kmpnotifier.notification.NotifierManager
 import com.mmk.kmpnotifier.notification.configuration.NotificationPlatformConfiguration
+import dev.dubec.monad.core.util.ContextProvider
 
 class MonadApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        // First, before any other component: isDebug() in the shared library reads the debuggable
+        // flag through this context, and a service or receiver can start without MainActivity.
+        ContextProvider.init(this)
         // IP-157 — two channels so a participant can silence callouts in system settings and keep
         // project messages, which is the per-type opt-out Google Play's notification policy wants.
         //

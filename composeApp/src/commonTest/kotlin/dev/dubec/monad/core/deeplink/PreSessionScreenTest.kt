@@ -63,7 +63,7 @@ class PreSessionScreenTest {
 /**
  * The holder itself, now that it is observable rather than a `@Volatile` slot.
  *
- * `PendingDeepLinkTest` (androidUnitTest) already covers park/drain semantics. What is asserted
+ * `PendingDeepLinkTest` (androidHostTest) already covers park/drain semantics. What is asserted
  * here is the property the gate depends on and the old holder did not have: an unconsumed link
  * stays readable, so a collector that starts LATER still sees it.
  */

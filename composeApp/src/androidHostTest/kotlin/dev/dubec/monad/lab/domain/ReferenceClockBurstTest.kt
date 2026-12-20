@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
  * So the chain is: pose or triangle → `mono_ns` → clock samples → Unix epoch → CSI capture window. This
  * file defends the middle link.
  *
- * ### Why this lives in androidUnitTest
+ * ### Why this lives in androidHostTest
  *
  * `commonTest` in this project is pure by rule — no coroutines, no database, no Compose — and the burst is
  * a suspend function. `runBlocking` is JVM-only, and adding `kotlinx-coroutines-test` to reach `runTest`

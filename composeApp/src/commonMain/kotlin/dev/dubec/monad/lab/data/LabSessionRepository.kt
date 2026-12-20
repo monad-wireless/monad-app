@@ -61,7 +61,7 @@ class LabSessionRepository(
         boundInterface: String?,
         socketPinned: Boolean,
         bootId: String,
-    ) = withContext(Dispatchers.IO) {
+    ): Unit = withContext(Dispatchers.IO) {
         sessions.insertSession(
             sessionId = sessionId,
             participantId = participantId,
@@ -115,7 +115,7 @@ class LabSessionRepository(
         endedWallMillis: Long,
         endedMonotonicNanos: Long,
         sidecarJson: String,
-    ) = withContext(Dispatchers.IO) {
+    ): Unit = withContext(Dispatchers.IO) {
         sessions.closeSession(endedWallMillis, endedMonotonicNanos, sidecarJson, sessionId)
     }
 
@@ -170,7 +170,7 @@ class LabSessionRepository(
             }
         }
 
-    override suspend fun appendBeacon(sessionId: String, observation: BeaconObservation) =
+    override suspend fun appendBeacon(sessionId: String, observation: BeaconObservation): Unit =
         withContext(Dispatchers.IO) {
             samples.insertBeaconObservation(
                 sessionId = sessionId,
@@ -186,7 +186,7 @@ class LabSessionRepository(
             )
         }
 
-    override suspend fun appendTransition(sessionId: String, transition: ZoneTransition) =
+    override suspend fun appendTransition(sessionId: String, transition: ZoneTransition): Unit =
         withContext(Dispatchers.IO) {
             samples.insertZoneTransition(
                 sessionId = sessionId,
@@ -260,7 +260,7 @@ class LabSessionRepository(
         monotonicNanos: Long,
         wallMillis: Long,
         bytes: ByteArray,
-    ) = withContext(Dispatchers.IO) {
+    ): Unit = withContext(Dispatchers.IO) {
         samples.insertBlob(
             sessionId = sessionId,
             name = name,
@@ -323,7 +323,7 @@ class LabSessionRepository(
         )
     }
 
-    override suspend fun appendClock(sessionId: String, estimate: ClockEstimate) =
+    override suspend fun appendClock(sessionId: String, estimate: ClockEstimate): Unit =
         withContext(Dispatchers.IO) {
             samples.insertClockSample(
                 sessionId = sessionId,
@@ -394,7 +394,7 @@ class LabSessionRepository(
     }
 
     /** Append a labelled point to the session timeline. See [SessionMarker]. */
-    override suspend fun appendMarker(sessionId: String, marker: SessionMarker) =
+    override suspend fun appendMarker(sessionId: String, marker: SessionMarker): Unit =
         withContext(Dispatchers.IO) {
             samples.insertMarker(
                 sessionId = sessionId,

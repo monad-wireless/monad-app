@@ -1,27 +1,49 @@
 [versions]
-agp = "8.10.1"
-androidx-activityCompose = "1.10.1"
-androidx-ui-tooling = "1.7.8"
-coil = "3.2.0"
-compose-multiplatform = "1.8.2"
+# AGP 9.5 needs Gradle >= 9.6.0 (gradle-wrapper.properties) and JDK 17.
+agp = "9.5.3"
+# The Android platform the app and the shared library compile against: API 37, minor level 1.
+# Compose Multiplatform 1.13 requires exactly this (compileSdk 37.1). targetSdk stays separate in
+# androidApp: raising it opts the app into runtime behaviour changes and is its own decision.
+android-compileSdk = "37"
+android-compileSdkMinor = "1"
+android-minSdk = "29"
+android-targetSdk = "36"
+androidx-activityCompose = "1.13.1"
+# The Jetpack Compose release that Compose Multiplatform 1.13.0 is based on.
+androidx-compose = "1.13.0"
+# Not 3.7.0: its iOS klibs are built with Kotlin 2.5.0 (ABI 2.5), which Kotlin 2.4.x cannot read.
+# 3.6.3 carries the AGP 9.4 R8 fix and the CMP 1.13 linkage fix. Move to 3.7+ with Kotlin 2.5.
+coil = "3.6.3"
+# Compose Multiplatform. 1.13.0 is built with Kotlin 2.4.20 and needs Kotlin >= 2.4.0 for native.
+compose-multiplatform = "1.13.0"
+# Material3 is versioned apart from the plugin since CMP 1.9.0. 1.13.0 is based on Jetpack Material3 1.5.0.
+compose-material3 = "1.13.0"
 decompose = "3.2.0"
 decomposeExtensions = "3.2.0"
 essenty = "2.2.0"
-koin = "4.1.0"
-kotlin = "2.2.0"
+koin = "4.2.2"
+kotlin = "2.4.21"
 ktor = "3.1.3"
+# The last published version. JetBrains stopped publishing the icon artifacts after 1.7.3.
 materialIconsCore = "1.7.3"
 napier = "2.7.1"
-navigationCompose = "2.9.0-beta03"
-lifecycleCompose = "2.9.1"
-sqldelight = "2.0.2"
-voyager = "1.1.0-beta03"
+# The navigation and lifecycle versions the CMP 1.13.0 release notes pair with it.
+navigationCompose = "2.10.0"
+lifecycleCompose = "2.11.0"
+sqldelight = "2.4.1"
+# Voyager's own versioning since 2026-06: <Kotlin>-<Compose Multiplatform> it was built with.
+voyager = "2.2.21-1.10.3"
 kable = "0.40.0"
 qrkit = "3.1.3"
-kotlinxDatetime = "0.6.1"
+kotlinxDatetime = "0.7.1"
 firebaseGitlive = "2.1.0"
-googleServices = "4.4.2"
-firebaseCrashlyticsPlugin = "3.0.3"
+# The Firebase BoM that gitlive 2.1.0 itself declares. gitlive puts it only in its debug/release
+# runtime variants; the single-variant KMP library compile classpath does not see those, so the
+# versionless firebase-*-ktx artifacts it asks for do not resolve there without this.
+# BoM 34+ removed the -ktx artifacts, so it must stay on 33.x while gitlive is on 2.x.
+firebaseBom = "33.2.0"
+googleServices = "4.6.0"
+firebaseCrashlyticsPlugin = "3.0.8"
 kmpnotifier = "1.6.1"
 mokoPermissions = "0.20.1"
 arcore = "1.49.0"
@@ -31,8 +53,15 @@ androidxUwb = "1.0.0-alpha08"
 arcore = { module = "com.google.ar:core", version.ref = "arcore" }
 androidx-core-uwb = { module = "androidx.core.uwb:uwb", version.ref = "androidxUwb" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activityCompose" }
-androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling", version.ref = "androidx-ui-tooling" }
-androidx-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview", version.ref = "androidx-ui-tooling" }
+androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling", version.ref = "androidx-compose" }
+# Compose Multiplatform libraries. These replace the `compose.*` Gradle accessors, which are
+# deprecated since CMP 1.10.
+compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-multiplatform" }
+compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose-multiplatform" }
+compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose-multiplatform" }
+compose-ui-tooling-preview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "compose-multiplatform" }
+compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "compose-material3" }
+compose-components-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "compose-multiplatform" }
 coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
 coil-network-ktor = { group = "io.coil-kt.coil3", name = "coil-network-ktor3", version.ref = "coil" }
 coil-network-okhttp = { group = "io.coil-kt.coil3", name = "coil-network-okhttp", version.ref = "coil" }
@@ -74,6 +103,7 @@ qrkit-compose = { module = "network.chaintech:qr-kit", version.ref = "qrkit" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinxDatetime" }
 firebase-crashlytics = { module = "dev.gitlive:firebase-crashlytics", version.ref = "firebaseGitlive" }
 firebase-common = { module = "dev.gitlive:firebase-common", version.ref = "firebaseGitlive" }
+firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
 kmpnotifier = { module = "io.github.mirzemehdi:kmpnotifier", version.ref = "kmpnotifier" }
 moko-permissions-compose = { module = "dev.icerock.moko:permissions-compose", version.ref = "mokoPermissions" }
 moko-permissions-camera = { module = "dev.icerock.moko:permissions-camera", version.ref = "mokoPermissions" }
@@ -82,6 +112,9 @@ moko-permissions-location = { module = "dev.icerock.moko:permissions-location", 
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }
+# The Android target of the shared KMP module. AGP 9 does not allow com.android.application or
+# com.android.library together with org.jetbrains.kotlin.multiplatform in one module.
+androidMultiplatformLibrary = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 composeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "compose-multiplatform" }
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }

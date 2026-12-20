@@ -11,7 +11,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.coroutines.launch
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 import dev.dubec.monad.auth.data.repository.UserRepository
 import dev.dubec.monad.core.util.currentTimeMillis
 import dev.dubec.monad.home.data.api.QuestsService

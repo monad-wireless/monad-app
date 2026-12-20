@@ -422,7 +422,7 @@ three-zone traversal, and the flush/tally report semantics. Every one of them wa
 coroutine, a socket or a database specifically so that it could be checked without a lab — the value
 is not coverage, it is that these are the decisions whose failure modes are invisible in the field.
 
-`androidUnitTest` is where a test is allowed a database (`LabSchemaMigrationTest`,
+`androidHostTest` (named `androidUnitTest` before the AGP 9 module split) is where a test is allowed a database (`LabSchemaMigrationTest`,
 `LabSessionRecoveryTest`, `LabSessionUploaderTest`) and, additionally, the two structural guards
 that have no runtime of their own:
 
@@ -433,7 +433,7 @@ that have no runtime of their own:
 
 `:composeApp:iosSimulatorArm64Test` cannot **link** from Gradle (the test binary wants
 `FirebaseMessaging`, resolved by Xcode/SPM); the same sources compile for Kotlin/Native via
-`:composeApp:compileTestKotlinIosSimulatorArm64` and run on the JVM via `:composeApp:testDebugUnitTest`.
+`:composeApp:compileTestKotlinIosSimulatorArm64` and run on the JVM via `:composeApp:testAndroidHostTest`.
 
 `src/commonMain/sqldelight/databases/*.db` are the committed schema snapshots (the newest is the
 one `generateCommonMainDatabaseSchema` writes for the current `version`). Without it
@@ -497,8 +497,8 @@ the collector by hand for a bench rig the backend does not know about yet.
 
 ```bash
 ./gradlew :composeApp:compileKotlinIosSimulatorArm64   # iOS (first-class target)
-./gradlew :composeApp:assembleDebug                    # Android
-./gradlew :composeApp:testDebugUnitTest                # pure-logic tests
+./gradlew :androidApp:assembleDebug                    # Android
+./gradlew :composeApp:testAndroidHostTest              # pure-logic tests
 ```
 
 Firebase is optional: `google-services.json` carries per-deployment secrets and is not in the

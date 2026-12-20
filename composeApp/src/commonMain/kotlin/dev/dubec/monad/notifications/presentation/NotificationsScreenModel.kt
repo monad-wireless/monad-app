@@ -10,7 +10,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import dev.dubec.monad.core.deeplink.DeepLinkParser
 import dev.dubec.monad.core.util.currentTimeMillis
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 import dev.dubec.monad.notifications.data.NotificationInbox
 import dev.dubec.monad.notifications.domain.InboxGrouping
 

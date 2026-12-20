@@ -58,7 +58,7 @@ To rotate or re-sync a GitHub copy, pipe the value from 1Password straight into 
     unset MONAD_KS_PASS
 
     # 4. Firebase config into 1Password
-    op document create composeApp/google-services.json --vault "MONAD Access" --title android.monad-app.google-services > /dev/null
+    op document create androidApp/google-services.json --vault "MONAD Access" --title android.monad-app.google-services > /dev/null
 
     # 5. GitHub environment, restricted to main
     gh api -X PUT repos/monad-wireless/monad-app/environments/android-beta \
@@ -90,8 +90,8 @@ app's "Build" number should show students that something changed.
 ## Local release build
 
     MONAD_KEYSTORE_PATH=/path/monad-release.jks MONAD_KEYSTORE_PASSWORD=… MONAD_KEY_ALIAS=monad MONAD_KEY_PASSWORD=… \
-      ./gradlew :composeApp:assembleRelease
+      ./gradlew :androidApp:assembleRelease
 
 `MONAD_KEY_PASSWORD` equals `MONAD_KEYSTORE_PASSWORD` for this PKCS12 keystore.
 
-Without `MONAD_KEYSTORE_PATH` the build succeeds and the APK is `composeApp-release-unsigned.apk`.
+Without `MONAD_KEYSTORE_PATH` the build succeeds and the APK is `androidApp-release-unsigned.apk`.
