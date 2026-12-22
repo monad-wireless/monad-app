@@ -10,7 +10,7 @@ runs:
     # LLVM, sysroot and libffi, about 1 GB. Without this every iOS job downloaded them again
     # ("This is a one-time action performed only on the first run"). The Kotlin version lives in the
     # version catalog, so the catalog is the key.
-    - uses: actions/cache@v4
+    - uses: actions/cache@v6
       with:
         path: ~/.konan
         key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}

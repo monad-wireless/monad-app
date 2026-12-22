@@ -38,7 +38,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/gradle
 
       # Secrets go to RUNNER_TEMP or gitignored paths: BUILD_ID hashes `git status --porcelain`.
@@ -85,7 +85,7 @@ jobs:
       ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # The archive signs with the existing Apple Development identity, so CI does not mint a new
       # development certificate per runner. The export signs with the cloud-managed distribution
